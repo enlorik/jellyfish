@@ -235,7 +235,8 @@ def load_jsonl(path: Path) -> list[dict]:
 def already_enriched_ts(enriched: list[dict]) -> set:
     done = set()
     for e in enriched:
-        if e.get("total_nutrition"):  # non-empty = actually got macro data
+        tn = e.get("total_nutrition")
+        if tn and "calories_kcal" in tn:  # fully enriched = has macros incl. calories
             done.add(e["ts"])
         elif "nutrition" in e and any(n.get("usda_match") for n in e.get("nutrition", [])):
             done.add(e["ts"])

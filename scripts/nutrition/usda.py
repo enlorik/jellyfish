@@ -54,7 +54,7 @@ FOOD_ALIASES = {
 
 # Nutrients we care about — USDA nutrient IDs
 NUTRIENTS = {
-    "calories_kcal":  {"names": ["Energy"],                              "unit": "KCAL"},
+    "calories_kcal":  {"names": ["Energy", "Energy (Atwater General Factors)", "Energy (Atwater Specific Factors)"], "unit": "KCAL"},
     "protein_g":      {"names": ["Protein"],                             "unit": "G"},
     "fat_g":          {"names": ["Total lipid (fat)"],                   "unit": "G"},
     "carbs_g":        {"names": ["Carbohydrate, by difference"],         "unit": "G"},

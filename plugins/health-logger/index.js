@@ -59,8 +59,38 @@ async function llmMealCheckOllama(text) {
   }
 }
 
+async function llmMealCheckGemini(text) {
+  try {
+    let apiKey = process.env.GEMINI_API_KEY || "";
+    if (!apiKey) {
+      const { readFile } = await import("fs/promises");
+      try {
+        const s = JSON.parse(await readFile(SECRETS_FILE, "utf8"));
+        apiKey = s.GEMINI_API_KEY || "";
+      } catch {}
+    }
+    if (!apiKey) return LLM_ERROR;
+    const prompt = MEAL_PROMPT(text);
+    const body = JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { response_mime_type: "application/json", maxOutputTokens: 200, temperature: 0 },
+    });
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${apiKey}`;
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, signal: AbortSignal.timeout(20000) });
+    if (!res.ok) return LLM_ERROR;
+    const data = await res.json();
+    const content = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    const parsed = JSON.parse(content);
+    return parsed?.food === true ? parsed : null;
+  } catch {
+    return LLM_ERROR;
+  }
+}
+
 async function llmMealCheck(text) {
-  return llmMealCheckOllama(text);
+  const result = await llmMealCheckOllama(text);
+  if (result !== LLM_ERROR) return result;
+  return llmMealCheckGemini(text);
 }
 
 const HEALTH_LOG    = "/home/lumine/memory/health-log.jsonl";
@@ -959,7 +989,7 @@ const text = event.content ?? "";
       // meal — use 4B LLM for detection + item extraction
       if (FOOD_TRIGGERS.test(text) && !PROTEIN_RE.test(text)) {
         const llm = await llmMealCheck(text);
-        if (llm) {
+        if (llm && llm !== LLM_ERROR) {
           const items = (llm.items || []).map(i =>
             [i.amount, i.unit, i.name].filter(Boolean).join(" ").trim()
           ).filter(Boolean);
