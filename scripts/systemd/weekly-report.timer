@@ -1,0 +1,9 @@
+[Unit]
+Description=Run Jellyfish weekly health report every Sunday at 10:00
+
+[Timer]
+OnCalendar=Sun *-*-* 10:00:00 Europe/Zagreb
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,8 @@
+[Unit]
+Description=Jellyfish shopping reminder check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/lumine/jelly/scripts/shopping-reminder.py
+Environment=TZ=Europe/Zagreb
+Environment=PATH=/home/lumine/.local/share/fnm/node-versions/v22.22.2/installation/bin:/usr/local/bin:/usr/bin:/bin

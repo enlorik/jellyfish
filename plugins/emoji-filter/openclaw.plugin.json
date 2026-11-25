@@ -1,0 +1,12 @@
+{
+  "id": "emoji-filter",
+  "name": "Emoji Filter",
+  "description": "Strips all emoji from outbound messages except the allowed set (jellyfish, flower, hearts)",
+  "activation": {
+    "onStartup": true
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false
+  }
+}

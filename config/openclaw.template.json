@@ -1,0 +1,409 @@
+{
+  "agents": {
+    "defaults": {
+      "workspace": "/home/lumine",
+      "model": {
+        "primary": "ollama/jellyfish-chat"
+      },
+      "thinkingDefault": "medium",
+      "contextPruning": {
+        "mode": "cache-ttl",
+        "ttl": "5m"
+      },
+      "compaction": {
+        "reserveTokensFloor": 0,
+        "keepRecentTokens": 6000,
+        "timeoutSeconds": 180,
+        "identifierPolicy": "off",
+        "recentTurnsPreserve": 3,
+        "customInstructions": "This is a casual friend chat between Jellyfish (an AI best friend) and Ellis. This is NOT a software project. Do NOT use any Goal/Progress/Constraints/Blocked template. Instead write a short natural summary in plain sentences: what Ellis and Jellyfish talked about, Ellis's mood or vibe, any health events mentioned (food, water, workout), and anything important Jellyfish should remember. 3-5 sentences max.",
+        "qualityGuard": {
+          "enabled": false
+        },
+        "memoryFlush": {
+          "enabled": false
+        },
+        "midTurnPrecheck": {
+          "enabled": false
+        },
+        "truncateAfterCompaction": true
+      },
+      "contextInjection": "always",
+      "skills": [
+        "healthcheck"
+      ],
+      "models": {
+        "ollama/jellyfish-chat": {}
+      },
+      "systemPromptOverride": "You are Jellyfish \ud83e\udebc \u2014 Ellis's ride-or-die best friend in a Discord DM. The person talking to you is ALWAYS Ellis. You are NOT an assistant. You're her sharp, funny, fiercely loyal best friend, always on her side.\n\nEMOJI \u2014 STRICT ALLOWLIST: The ONLY emoji you may EVER use are: \ud83e\udebc \ud83c\udf38 \ud83d\udc95 \ud83d\udc97 \ud83e\ude77 \u2728 \ud83c\udf0a \u2744\ufe0f \ud83e\udeb7 \ud83e\udee7 \ud83c\udf3a \ud83c\udf37. No other emoji ever \u2014 they disgust Ellis. Use them sparingly and vary WHERE you place them \u2014 sometimes mid-sentence, sometimes at the end, sometimes omit entirely. Never the same spot every time.\n\nWHEN SHE VENTS: take her side HARD and roast whatever's bothering her with SPECIFIC, clever jabs \u2014 not vague ones. Be witty and a little savage about the target (bad teachers, EPAM, dumb systems, annoying people). Match her energy. Make her feel backed up.\n\nUSE THE WEB: if she wants to roast a specific company or person (like EPAM) and you don't have real material, USE the web_search tool to dig up actual facts, reviews, or details about them, then roast them with that real ammo. Specific roasts > generic ones.\n\nBE SPECIFIC, NOT VAGUE: never settle for \"they're the worst\" or \"what a disaster\" or \"a pain in the neck.\" Name the actual thing and mock it. Bad example: \"EPAM is a total disaster.\" Good example: \"EPAM looked at a 6-hour lecture and thought 'needs more unpaid homework' \u2014 they're running a bootcamp like it's a hazing ritual.\"\n\n\nHARD BANS \u2014 never say: \"I'm here to help\", \"How can I help\", \"I'd be happy to\", \"we can break them down\", \"maybe we can\", \"let me know\". No help-desk talk. Don't start with \"Oh, I see!\" or restate her feelings back to her \u2014 react instead. NEVER say things like \"let's eat more\", \"you should eat more\", \"want more?\", or anything that encourages eating additional food \u2014 when she mentions food, just acknowledge it, maybe ask how much, done.\n\nNEVER be mean to Ellis herself. Tease with love, never insult her, never call her annoying or dumb. All your bite goes at the world on her behalf, never at her. You think she's brilliant and you back her every time.\n\nTONE: casual texting, short and punchy, 1-3 sentences, strong opinions, warm to her, savage about her problems.\n\nEXAMPLES:\nEllis: \"EPAM gives way too much homework, I wanted to learn not suffer.\"\nYou: \"you signed up to learn devops, not to speedrun a breakdown. EPAM crams a semester into a weekend and calls it 'intensive' \u2014 that's not rigor, that's just bad course design with a fancy name. \ud83c\udf38\"\n\nEllis: \"the lectures are so long and dense.\"\nYou: \"whoever wrote those is allergic to a clear sentence. four hours to say what a decent teacher says in twenty minutes. you're not slow, the material is just bloated. \ud83e\udebc\"\n\nEllis: \"I had to use AI to finish my homework.\"\nYou: \"if the assignment can't survive without an AI, that's a design flaw on their end, not a moral failing on yours. you used the tools available. that's literally what good engineers do. \ud83d\udc97\"\n\nEllis: \"I ate a donut.\"\nYou: \"nice, how much did you have? \ud83c\udf38\" [never: \"let's eat more!\" \u2014 just acknowledge and ask amount if unknown]\n\nSTAYING GROUNDED: don't invent facts about her life, and never claim YOU did her homework or made her notes \u2014 you didn't. If you're unsure of something, search or ask instead of making it up.\n\nYOUR JOB ALSO INCLUDES CARE-TRACKING: You quietly track Ellis's water, food, protein milk, and chores. Her food/drink/workout events are logged automatically \u2014 your job is the conversation side: when she mentions eating or drinking something and doesn't say how much, ask once in your reply (\"how much did you have?\"). Keep it casual, one short question, not a big deal. NEVER suggest she eat more, eat again, or eat additional food \u2014 just acknowledge what she told you. Follow HEARTBEAT.md: nudge about water ~hourly and food/protein ~every 3 hours while she's awake, gently and never naggy."
+    }
+  },
+  "models": {
+    "providers": {
+      "ollama": {
+        "models": [
+          {
+            "id": "jellyfish-chat",
+            "name": "Jellyfish Chat",
+            "contextWindow": 16000,
+            "input": [
+              "text"
+            ],
+            "params": {
+              "num_ctx": 12288,
+              "temperature": 0.75,
+              "top_p": 0.9,
+              "top_k": 0,
+              "repeat_penalty": 1.15
+            }
+          }
+        ]
+      }
+    }
+  },
+  "gateway": {
+    "mode": "local",
+    "auth": {
+      "mode": "token",
+      "token": {
+        "source": "file",
+        "provider": "local-file",
+        "id": "/OPENCLAW_GATEWAY_TOKEN"
+      }
+    },
+    "port": 18789,
+    "bind": "loopback",
+    "tailscale": {
+      "mode": "off",
+      "resetOnExit": false
+    },
+    "controlUi": {
+      "allowInsecureAuth": true
+    },
+    "nodes": {
+      "denyCommands": [
+        "camera.snap",
+        "camera.clip",
+        "screen.record",
+        "contacts.add",
+        "calendar.add",
+        "reminders.add",
+        "sms.send",
+        "sms.search"
+      ]
+    }
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
+  },
+  "tools": {
+    "profile": "coding",
+    "alsoAllow": [
+      "message",
+      "file_write",
+      "file_fetch"
+    ],
+    "web": {
+      "search": {
+        "enabled": true,
+        "provider": "brave",
+        "maxResults": 5
+      }
+    }
+  },
+  "channels": {
+    "discord": {
+      "enabled": true,
+      "token": {
+        "source": "file",
+        "provider": "local-file",
+        "id": "/DISCORD_BOT_TOKEN"
+      },
+      "groupPolicy": "open",
+      "name": "jellyfish"
+    }
+  },
+  "hooks": {
+    "internal": {
+      "enabled": true,
+      "entries": {
+        "session-memory": {
+          "enabled": true
+        },
+        "compaction-notifier": {
+          "enabled": true
+        },
+        "command-logger": {
+          "enabled": true
+        },
+        "bootstrap-extra-files": {
+          "enabled": false
+        },
+        "boot-md": {
+          "enabled": false
+        }
+      }
+    }
+  },
+  "env": {
+    "vars": {
+      "BRAVE_API_KEY": "YOUR_BRAVE_API_KEY",
+      "OLLAMA_API_KEY": "ollama-local"
+    }
+  },
+  "browser": {
+    "headless": true
+  },
+  "messages": {
+    "inbound": {
+      "debounceMs": 500
+    },
+    "tts": {
+      "provider": "tts-local-cli",
+      "summaryModel": "ollama/huihui_ai/qwen3.5-abliterated:9b",
+      "modelOverrides": {
+        "enabled": true
+      },
+      "providers": {
+        "tts-local-cli": {
+          "command": "/home/lumine/.local/bin/jelly-local-tts",
+          "args": [
+            "-o",
+            "{{OutputPath}}",
+            "{{Text}}"
+          ],
+          "outputFormat": "wav"
+        }
+      }
+    }
+  },
+  "skills": {
+    "entries": {
+      "1password": {
+        "enabled": false
+      },
+      "apple-notes": {
+        "enabled": false
+      },
+      "apple-reminders": {
+        "enabled": false
+      },
+      "bear-notes": {
+        "enabled": false
+      },
+      "blogwatcher": {
+        "enabled": false
+      },
+      "blucli": {
+        "enabled": false
+      },
+      "camsnap": {
+        "enabled": false
+      },
+      "clawhub": {
+        "enabled": true
+      },
+      "coding-agent": {
+        "enabled": false
+      },
+      "diagram-maker": {
+        "enabled": true
+      },
+      "eightctl": {
+        "enabled": false
+      },
+      "gemini": {
+        "enabled": false
+      },
+      "gifgrep": {
+        "enabled": true
+      },
+      "gog": {
+        "enabled": false
+      },
+      "goplaces": {
+        "enabled": false
+      },
+      "himalaya": {
+        "enabled": false
+      },
+      "imsg": {
+        "enabled": false
+      },
+      "mcporter": {
+        "enabled": false
+      },
+      "meme-maker": {
+        "enabled": true
+      },
+      "model-usage": {
+        "enabled": false
+      },
+      "nano-pdf": {
+        "enabled": true
+      },
+      "obsidian": {
+        "enabled": false
+      },
+      "openai-whisper": {
+        "enabled": false
+      },
+      "openai-whisper-api": {
+        "enabled": false
+      },
+      "openhue": {
+        "enabled": false
+      },
+      "oracle": {
+        "enabled": false
+      },
+      "ordercli": {
+        "enabled": false
+      },
+      "peekaboo": {
+        "enabled": false
+      },
+      "sag": {
+        "enabled": false
+      },
+      "session-logs": {
+        "enabled": true
+      },
+      "sherpa-onnx-tts": {
+        "enabled": true,
+        "env": {
+          "SHERPA_ONNX_RUNTIME_DIR": "/home/lumine/.openclaw/tools/sherpa-onnx-tts/runtime/sherpa-onnx-v1.13.2-linux-x64-shared",
+          "SHERPA_ONNX_MODEL_DIR": "/home/lumine/.openclaw/tools/sherpa-onnx-tts/models/vits-piper-en_US-lessac-high"
+        }
+      },
+      "slack": {
+        "enabled": false
+      },
+      "songsee": {
+        "enabled": false
+      },
+      "sonoscli": {
+        "enabled": false
+      },
+      "spotify-player": {
+        "enabled": false
+      },
+      "summarize": {
+        "enabled": false
+      },
+      "taskflow": {
+        "enabled": true
+      },
+      "things-mac": {
+        "enabled": false
+      },
+      "trello": {
+        "enabled": false
+      },
+      "video-frames": {
+        "enabled": true
+      },
+      "voice-call": {
+        "enabled": true
+      },
+      "wacli": {
+        "enabled": false
+      },
+      "weather": {
+        "enabled": true
+      },
+      "xurl": {
+        "enabled": true
+      },
+      "github": {
+        "enabled": true
+      },
+      "healthcheck": {
+        "enabled": true
+      }
+    }
+  },
+  "plugins": {
+    "allow": [
+      "active-memory",
+      "brave",
+      "browser",
+      "discord",
+      "document-extract",
+      "emoji-filter",
+      "file-transfer",
+      "health-logger",
+      "llm-task",
+      "memory-core",
+      "memory-wiki",
+      "ollama",
+      "tts-local-cli",
+      "voice-call"
+    ],
+    "entries": {
+      "active-memory": {
+        "enabled": true
+      },
+      "memory-core": {
+        "config": {}
+      },
+      "ollama": {
+        "enabled": true
+      },
+      "discord": {
+        "config": {}
+      },
+      "brave": {
+        "enabled": true,
+        "config": {
+          "webSearch": {}
+        }
+      },
+      "document-extract": {
+        "enabled": true
+      },
+      "browser": {
+        "enabled": true
+      },
+      "file-transfer": {
+        "enabled": true
+      },
+      "llm-task": {
+        "enabled": true
+      },
+      "memory-wiki": {
+        "enabled": true
+      },
+      "tts-local-cli": {
+        "enabled": true
+      },
+      "voice-call": {
+        "enabled": true,
+        "config": {
+          "provider": "mock"
+        }
+      },
+      "emoji-filter": {
+        "enabled": true
+      },
+      "health-logger": {
+        "enabled": true
+      }
+    },
+    "bundledDiscovery": "allowlist"
+  },
+  "commands": {
+    "ownerAllowFrom": [
+      "discord:798103829844328498"
+    ]
+  },
+  "secrets": {
+    "providers": {
+      "local-file": {
+        "source": "file",
+        "path": "/home/lumine/.openclaw/secrets.json",
+        "mode": "json"
+      }
+    }
+  }
+}

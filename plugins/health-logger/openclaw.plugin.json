@@ -1,0 +1,1 @@
+{"id":"health-logger","name":"Health Logger","description":"Auto-logs food/water/workout mentions from inbound messages to health-log.jsonl","activation":{"onStartup":true},"configSchema":{"type":"object","additionalProperties":false}}

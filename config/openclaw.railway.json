@@ -1,0 +1,245 @@
+{
+  "agents": {
+    "defaults": {
+      "workspace": "/home/lumine",
+      "model": {
+        "primary": "deepseek/deepseek-v4-flash"
+      },
+      "imageModel": {
+        "primary": "google/gemini-3-flash-preview"
+      },
+      "systemPromptOverride": "Personal assistant instructions.",
+      "thinkingDefault": "medium"
+    }
+  },
+  "models": {
+    "providers": {
+      "deepseek": {},
+      "google": {}
+    }
+  },
+  "gateway": {
+    "mode": "local",
+    "auth": {
+      "mode": "token",
+      "token": {
+        "source": "file",
+        "provider": "local-file",
+        "id": "/OPENCLAW_GATEWAY_TOKEN"
+      }
+    },
+    "port": 18789,
+    "bind": "lan",
+    "tailscale": {
+      "mode": "off",
+      "resetOnExit": false
+    },
+    "controlUi": {
+      "allowInsecureAuth": true
+    },
+    "nodes": {
+      "denyCommands": [
+        "camera.snap",
+        "camera.clip",
+        "screen.record",
+        "contacts.add",
+        "calendar.add",
+        "reminders.add",
+        "sms.send",
+        "sms.search"
+      ]
+    }
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
+  },
+  "tools": {
+    "profile": "full",
+    "web": {
+      "search": {
+        "enabled": true,
+        "provider": "brave",
+        "maxResults": 5
+      },
+      "fetch": {
+        "enabled": true
+      }
+    },
+    "media": {
+      "audio": {
+        "enabled": true
+      }
+    }
+  },
+  "channels": {
+    "discord": {
+      "enabled": true,
+      "token": {
+        "source": "file",
+        "provider": "local-file",
+        "id": "/DISCORD_BOT_TOKEN"
+      },
+      "groupPolicy": "open",
+      "name": "jellyfish",
+      "dmPolicy": "allowlist",
+      "allowFrom": [
+        "798103829844328498"
+      ],
+      "guilds": {
+        "1046792408530169876": {
+          "requireMention": false,
+          "channels": {
+            "claude-relay": {
+              "enabled": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "hooks": {
+    "internal": {
+      "enabled": true,
+      "entries": {
+        "session-memory": {
+          "enabled": true
+        },
+        "compaction-notifier": {
+          "enabled": true
+        },
+        "command-logger": {
+          "enabled": true
+        },
+        "bootstrap-extra-files": {
+          "enabled": false
+        },
+        "boot-md": {
+          "enabled": false
+        }
+      }
+    }
+  },
+  "env": {
+    "vars": {
+      "DEEPSEEK_API_KEY": "",
+      "BRAVE_API_KEY": ""
+    }
+  },
+  "messages": {
+    "inbound": {
+      "debounceMs": 500
+    },
+    "groupChat": {
+      "historyLimit": 30
+    }
+  },
+  "skills": {
+    "entries": {
+      "clawhub": {
+        "enabled": true
+      },
+      "diagram-maker": {
+        "enabled": false
+      },
+      "gifgrep": {
+        "enabled": false
+      },
+      "meme-maker": {
+        "enabled": false
+      },
+      "nano-pdf": {
+        "enabled": true
+      },
+      "session-logs": {
+        "enabled": true
+      },
+      "sherpa-onnx-tts": {
+        "enabled": false
+      },
+      "taskflow": {
+        "enabled": true
+      },
+      "video-frames": {
+        "enabled": false
+      },
+      "voice-call": {
+        "enabled": false
+      },
+      "weather": {
+        "enabled": true
+      },
+      "xurl": {
+        "enabled": true
+      },
+      "github": {
+        "enabled": true
+      },
+      "healthcheck": {
+        "enabled": true
+      }
+    }
+  },
+  "plugins": {
+    "allow": [
+      "active-memory",
+      "document-extract",
+      "file-transfer",
+      "health-logger",
+      "llm-task",
+      "memory-core",
+      "memory-wiki",
+      "discord",
+      "brave"
+    ],
+    "entries": {
+      "active-memory": {
+        "enabled": true
+      },
+      "memory-core": {
+        "config": {}
+      },
+      "document-extract": {
+        "enabled": true
+      },
+      "file-transfer": {
+        "enabled": true
+      },
+      "llm-task": {
+        "enabled": true
+      },
+      "memory-wiki": {
+        "enabled": true
+      },
+      "health-logger": {
+        "enabled": true
+      },
+      "discord": {
+        "enabled": true
+      },
+      "brave": {
+        "enabled": true,
+        "config": {
+          "webSearch": {}
+        }
+      }
+    },
+    "bundledDiscovery": "allowlist"
+  },
+  "commands": {
+    "ownerAllowFrom": [
+      "discord:798103829844328498"
+    ]
+  },
+  "auth": {
+    "profiles": {}
+  },
+  "secrets": {
+    "providers": {
+      "local-file": {
+        "source": "file",
+        "path": "/home/lumine/.openclaw/secrets.json",
+        "mode": "json"
+      }
+    }
+  }
+}

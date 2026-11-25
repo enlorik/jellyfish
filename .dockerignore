@@ -1,0 +1,7 @@
+# Never bake secrets or local state into the image
+workspace/
+__pycache__/
+*.pyc
+.git/
+node_modules/
+.DS_Store

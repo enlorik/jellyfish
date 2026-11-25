@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily shopping reminder check at noon
+
+[Timer]
+OnCalendar=*-*-* 12:00:00 Europe/Zagreb
+Persistent=true
+
+[Install]
+WantedBy=timers.target

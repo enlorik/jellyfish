@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jelly Soft Core</title>
+  <style>
+    :root {
+      --bg: #f8f1ea;
+      --bg2: #f3e6dd;
+      --card: rgba(255, 255, 255, 0.78);
+      --text: #2f2824;
+      --muted: #6d5d54;
+      --accent: #c96c4c;
+      --accent-2: #2f7f7a;
+      --accent-3: #7b5fb5;
+      --shadow: 0 18px 45px rgba(80, 53, 39, 0.12);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+      background:
+        radial-gradient(circle at top left, rgba(201, 108, 76, 0.18), transparent 30%),
+        radial-gradient(circle at top right, rgba(47, 127, 122, 0.16), transparent 26%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 24px;
+      animation: fadeUp 500ms ease-out both;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.55);
+      color: var(--muted);
+      box-shadow: var(--shadow);
+      font-size: 14px;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.2rem, 5vw, 4.2rem);
+      line-height: 0.95;
+      letter-spacing: -0.05em;
+    }
+
+    .subtitle {
+      max-width: 720px;
+      margin: 0;
+      font-size: 1.08rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .statusbar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .stat {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .stat .label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 4px;
+    }
+
+    .stat .value {
+      display: block;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .progress {
+      margin-top: 8px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .meter {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(47, 40, 36, 0.08);
+      overflow: hidden;
+    }
+
+    .meter > span {
+      display: block;
+      height: 100%;
+      width: var(--progress, 0%);
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 240ms ease;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.6);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      animation: fadeUp 500ms ease-out both;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .card p, .card li {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .big { grid-column: span 7; }
+    .side { grid-column: span 5; }
+    .full { grid-column: 1 / -1; }
+
+    .tagrow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .tag {
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      background: rgba(255,255,255,0.72);
+      border: 1px solid rgba(47, 40, 36, 0.08);
+      color: var(--text);
+    }
+
+    .tag.accent { color: var(--accent); }
+    .tag.green { color: var(--accent-2); }
+    .tag.purple { color: var(--accent-3); }
+
+    ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .checklist {
+      display: grid;
+      gap: 10px;
+    }
+
+    .check {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.6);
+      border: 1px solid rgba(0,0,0,0.04);
+    }
+
+    .check input {
+      margin-top: 3px;
+      transform: scale(1.08);
+      accent-color: var(--accent);
+    }
+
+    .check strong {
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .quote {
+      padding: 16px 18px;
+      border-left: 4px solid var(--accent);
+      background: rgba(255,255,255,0.55);
+      border-radius: 16px;
+      font-style: italic;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 16px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .field textarea {
+      width: 100%;
+      min-height: 110px;
+      border-radius: 18px;
+      border: 1px solid rgba(0,0,0,0.08);
+      padding: 14px 16px;
+      font: inherit;
+      color: var(--text);
+      background: rgba(255,255,255,0.7);
+      resize: vertical;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+    }
+
+    .mini {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.55);
+      border: 1px solid rgba(0,0,0,0.04);
+    }
+
+    .mini strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .mini-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+
+    .footer {
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 0.94rem;
+      text-align: center;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 900px) {
+      .big, .side { grid-column: 1 / -1; }
+      .statusbar, .split { grid-template-columns: 1fr; }
+      .wrap { padding-inline: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Jelly Soft Core · local-first · sleepy-friendly</div>
+      <h1>your little command center<br>but softer</h1>
+      <p class="subtitle">
+        A tiny dashboard for the parts that matter: what exists already, what still needs wiring,
+        and what to build next when you wake up. No enterprise sludge. Just gentle control.
+      </p>
+      <div class="statusbar" id="statusbar">
+        <div class="stat">
+          <span class="label">Build state</span>
+          <span class="value" id="build-state">booting</span>
+        </div>
+        <div class="stat">
+          <span class="label">Checklist progress</span>
+          <span class="value" id="progress-text">0 / 4 done</span>
+        </div>
+        <div class="stat">
+          <span class="label">Last saved</span>
+          <span class="value" id="last-saved">just now</span>
+        </div>
+      </div>
+      <div class="progress" aria-label="build progress">
+        <div class="meter"><span id="progress-meter"></span></div>
+      </div>
+      <div class="tagrow">
+        <span class="tag accent">calendar bridge someday</span>
+        <span class="tag green">notion bridge someday</span>
+        <span class="tag purple">discord + github now-ish</span>
+        <span class="tag">dashboard first</span>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card big">
+        <h2>What you already seem to have</h2>
+        <div class="checklist">
+          <label class="check">
+            <input type="checkbox" checked disabled />
+            <span>
+              <strong>Discord sidekick behavior</strong>
+              <span class="muted">You already use chat as a control surface, which is half the magic.</span>
+            </span>
+          </label>
+          <label class="check">
+            <input type="checkbox" checked disabled />
+            <span>
+              <strong>Memory notes</strong>
+              <span class="muted">The idea list and daily notes are already acting like external memory.</span>
+            </span>
+          </label>
+          <label class="check">
+            <input type="checkbox" checked disabled />
+            <span>
+              <strong>Copilot energy</strong>
+              <span class="muted">You can already push the machine to do tedious work while you rest.</span>
+            </span>
+          </label>
+          <label class="check">
+            <input type="checkbox" checked disabled />
+            <span>
+              <strong>GitHub / CLI gravity</strong>
+              <span class="muted">The local toolchain is already enough to do useful repo work.</span>
+            </span>
+          </label>
+        </div>
+      </article>
+
+      <aside class="card side">
+        <h2>What still needs wiring</h2>
+        <ul>
+          <li>Calendar bridge</li>
+          <li>Notion bridge</li>
+          <li>Privacy/redaction layer</li>
+          <li>Soft digest automation</li>
+          <li>Taskflow-style background jobs</li>
+        </ul>
+        <p class="muted" style="margin-top:14px;">
+          This is the part that becomes real once auth is available.
+        </p>
+      </aside>
+
+      <article class="card full">
+        <h2>Best first build order</h2>
+        <div class="checklist">
+          <label class="check">
+            <input type="checkbox" data-save="dashboard-order-1" />
+            <span>
+              <strong>1. Dashboard</strong>
+              <span class="muted">A local page that shows the useful stuff without noise.</span>
+            </span>
+          </label>
+          <label class="check">
+            <input type="checkbox" data-save="dashboard-order-2" />
+            <span>
+              <strong>2. Roadmap</strong>
+              <span class="muted">Keep the next steps visible so the project does not evaporate.</span>
+            </span>
+          </label>
+          <label class="check">
+            <input type="checkbox" data-save="dashboard-order-3" />
+            <span>
+              <strong>3. Calendar / Notion bridge</strong>
+              <span class="muted">Only after the local shell feels calm enough to host it.</span>
+            </span>
+          </label>
+          <label class="check">
+            <input type="checkbox" data-save="dashboard-order-4" />
+            <span>
+              <strong>4. GitHub / Discord automation</strong>
+              <span class="muted">Turn summaries and triage into something that happens with less effort.</span>
+            </span>
+          </label>
+        </div>
+      </article>
+
+      <article class="card big">
+        <h2>Soft Jelly principle</h2>
+        <div class="quote">
+          Build the thing that makes the rest of the things feel gentler.
+        </div>
+        <p style="margin-top: 14px;">
+          If the dashboard feels kind and clear, the rest of the ecosystem stops feeling like chores.
+          It becomes a little home base instead.
+        </p>
+      </article>
+
+      <article class="card side">
+        <h2>Immediate next move</h2>
+        <p>
+          When you wake up, the most useful next step is probably to connect one real source:
+          calendar or Notion.
+        </p>
+        <p class="muted">
+          Until then, this file can act as the map.
+        </p>
+      </article>
+
+      <article class="card full">
+        <h2>Sticky note</h2>
+        <p class="muted" style="margin-top:0;">
+          Leave yourself one gentle sentence for when you wake up.
+        </p>
+        <div class="split">
+          <div class="field">
+            <label for="sticky-note">Wake-up note</label>
+            <textarea id="sticky-note" rows="4"></textarea>
+          </div>
+          <div class="stack">
+            <div class="mini">
+              <strong>Current state</strong>
+              <div class="muted" id="state-summary">No state loaded yet.</div>
+            </div>
+            <div class="field">
+              <label for="focus-note">Today’s focus</label>
+              <textarea id="focus-note" rows="4" placeholder="One thing to keep moving while everything else rests."></textarea>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card full">
+        <h2>Quick map</h2>
+        <div class="split">
+          <div class="mini">
+            <strong>Already real</strong>
+            <ul class="mini-list">
+              <li>Local dashboard shell</li>
+              <li>Roadmap and notes</li>
+              <li>Saved checkboxes and sticky note</li>
+              <li>Memory logging for important progress</li>
+            </ul>
+          </div>
+          <div class="mini">
+            <strong>Still waiting on auth</strong>
+            <ul class="mini-list">
+              <li>Calendar bridge</li>
+              <li>Notion bridge</li>
+              <li>GitHub/Discord automations</li>
+              <li>Privacy/redaction layer</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <div class="footer">
+      Jelly Soft Core · local-first prototype · built for sleepy power-user chaos
+    </div>
+  </div>
+
+  <script>
+    const noteKey = "jelly-sticky-note";
+    const focusKey = "jelly-focus-note";
+    const note = document.getElementById("sticky-note");
+    const focus = document.getElementById("focus-note");
+    const checkboxes = Array.from(document.querySelectorAll("input[data-save]"));
+    const lastSaved = document.getElementById("last-saved");
+    const progressText = document.getElementById("progress-text");
+    const progressMeter = document.getElementById("progress-meter");
+    const buildState = document.getElementById("build-state");
+    const stateSummary = document.getElementById("state-summary");
+
+    const checkpoints = [
+      "Dashboard exists",
+      "Roadmap exists",
+      "Notes persist",
+      "Auth bridges are waiting",
+    ];
+
+    const markSaved = () => {
+      lastSaved.textContent = new Intl.DateTimeFormat([], {
+        hour: "numeric",
+        minute: "2-digit",
+        month: "short",
+        day: "numeric",
+      }).format(new Date());
+    };
+
+    const renderProgress = () => {
+      const done = checkboxes.filter((checkbox) => checkbox.checked).length;
+      const total = checkboxes.length || 1;
+      const progress = Math.round((done / total) * 100);
+      document.documentElement.style.setProperty("--progress", `${progress}%`);
+      progressMeter.style.width = `${progress}%`;
+      progressText.textContent = `${done} / ${total} done`;
+
+      if (done === total) {
+        buildState.textContent = "cozy complete";
+      } else if (done >= 2) {
+        buildState.textContent = "warming up";
+      } else {
+        buildState.textContent = "booting";
+      }
+
+      const remaining = checkpoints.filter((_, index) => !checkboxes[index]?.checked);
+      stateSummary.textContent = remaining.length
+        ? `Next up: ${remaining[0]}${remaining.length > 1 ? `, then ${remaining[1].toLowerCase()}` : ""}.`
+        : "Everything on the local checklist is done. Time to wire the real doors.";
+    };
+
+    const loadState = () => {
+      note.value = localStorage.getItem(noteKey) || "When I wake up, I want the soft core to feel real.";
+      focus.value = localStorage.getItem(focusKey) || "Keep the dashboard calm and connect one real source next.";
+
+      checkboxes.forEach((checkbox) => {
+        const key = checkbox.dataset.save;
+        const saved = localStorage.getItem(key);
+        if (saved !== null) {
+          checkbox.checked = saved === "true";
+        }
+      });
+
+      renderProgress();
+      markSaved();
+    };
+
+    note.addEventListener("input", () => {
+      localStorage.setItem(noteKey, note.value);
+      markSaved();
+    });
+
+    focus.addEventListener("input", () => {
+      localStorage.setItem(focusKey, focus.value);
+      markSaved();
+    });
+
+    checkboxes.forEach((checkbox) => {
+      checkbox.addEventListener("change", () => {
+        localStorage.setItem(checkbox.dataset.save, String(checkbox.checked));
+        renderProgress();
+        markSaved();
+      });
+    });
+
+    loadState();
+  </script>
+</body>
+</html>

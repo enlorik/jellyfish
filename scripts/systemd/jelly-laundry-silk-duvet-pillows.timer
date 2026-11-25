@@ -1,0 +1,10 @@
+[Unit]
+Description=Laundry: silk duvet+pillows (Fri 09:00)
+
+[Timer]
+OnCalendar=Fri *-*-* 09:00:00 Europe/Zagreb
+Persistent=true
+Unit=jelly-laundry@silk-duvet-pillows.service
+
+[Install]
+WantedBy=timers.target

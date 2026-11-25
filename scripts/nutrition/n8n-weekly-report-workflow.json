@@ -1,0 +1,85 @@
+{
+  "name": "Jellyfish Weekly Health Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "weeks", "weeksInterval": 1, "triggerAtDay": [0], "triggerAtHour": 10 }]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every Sunday 10am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "command": "USDA_API_KEY=FTsrEmDvqthdBVQx1eBxhGIieKOhqG8w9JlilHY9 python3 /home/lumine/jelly/scripts/nutrition/enrich.py"
+      },
+      "id": "enrich-node",
+      "name": "Enrich new meals",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "command": "python3 /home/lumine/jelly/scripts/nutrition/report.py weekly --doctor"
+      },
+      "id": "report-node",
+      "name": "Generate weekly report",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "filePath": "/home/lumine/data/health-report.md"
+      },
+      "id": "read-report",
+      "name": "Read report file",
+      "type": "n8n-nodes-base.readBinaryFile",
+      "typeVersion": 1,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst report = fs.readFileSync('/home/lumine/data/health-report.md', 'utf8');\n// Discord has a 2000 char limit — send just the summary section\nconst lines = report.split('\\n');\nconst summaryStart = lines.findIndex(l => l.includes('## Summary'));\nconst summaryEnd = lines.findIndex((l, i) => i > summaryStart && l.startsWith('## '));\nconst summary = lines.slice(summaryStart, summaryEnd).join('\\n');\nconst header = lines.slice(0, 4).join('\\n');\nreturn [{ json: { message: header + '\\n\\n' + summary + '\\n\\n_Full report saved to ~/data/health-report.md_' } }];"
+      },
+      "id": "format-discord",
+      "name": "Format for Discord",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "httpMethod": "POST",
+        "url": "YOUR_DISCORD_WEBHOOK_URL",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "content", "value": "={{ $json.message }}" }
+          ]
+        }
+      },
+      "id": "discord-send",
+      "name": "Send to Discord",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [1340, 300],
+      "notes": "Replace YOUR_DISCORD_WEBHOOK_URL with a Discord webhook URL from Server Settings → Integrations"
+    }
+  ],
+  "connections": {
+    "Every Sunday 10am": { "main": [[{ "node": "Enrich new meals", "type": "main", "index": 0 }]] },
+    "Enrich new meals":  { "main": [[{ "node": "Generate weekly report", "type": "main", "index": 0 }]] },
+    "Generate weekly report": { "main": [[{ "node": "Read report file", "type": "main", "index": 0 }]] },
+    "Read report file":  { "main": [[{ "node": "Format for Discord", "type": "main", "index": 0 }]] },
+    "Format for Discord": { "main": [[{ "node": "Send to Discord", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

@@ -1,0 +1,7 @@
+[Unit]
+Description=Jellyfish weekly health report
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'USDA_API_KEY=FTsrEmDvqthdBVQx1eBxhGIieKOhqG8w9JlilHY9 python3 /home/lumine/jelly/scripts/nutrition/enrich.py && python3 /home/lumine/jelly/scripts/nutrition/report.py weekly --doctor'
+Environment=PATH=/home/lumine/.local/share/fnm/node-versions/v22.22.2/installation/bin:/usr/local/bin:/usr/bin:/bin

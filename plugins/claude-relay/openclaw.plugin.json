@@ -1,0 +1,1 @@
+{"id":"claude-relay","name":"Claude Relay","description":"Relays /claude messages to a local Claude router session via a dedicated Discord bus channel, and forwards worker results back into Ana's DM","activation":{"onStartup":true},"configSchema":{"type":"object","additionalProperties":false}}

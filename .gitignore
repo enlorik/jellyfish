@@ -1,0 +1,22 @@
+# Secrets — never commit these
+secrets.json
+*.env
+.env*
+
+# Runtime state — personal data, not for the repo
+workspace/health-log.jsonl
+workspace/heartbeat-state.json
+workspace/CARE_STATE.json
+workspace/todo.json
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Lock files
+*.lock
+
+# OS junk
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+[Unit]
+Description=Laundry: soak underwear (Mon 20:00)
+
+[Timer]
+OnCalendar=Mon *-*-* 20:00:00 Europe/Zagreb
+Persistent=true
+Unit=jelly-laundry@underwear-soak.service
+
+[Install]
+WantedBy=timers.target

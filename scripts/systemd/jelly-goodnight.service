@@ -1,0 +1,7 @@
+[Unit]
+Description=Send Jellyfish good-night message at 22:00 Zagreb
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/lumine/jelly/scripts/goodnight-reminder.py
+Environment=TZ=Europe/Zagreb
