@@ -378,7 +378,6 @@ def make_weekly_card(data: dict) -> plt.Figure:
     RING_OUTER = 0.90
     RING_W     = 0.13
     RING_GAP   = 0.04
-    _ABBREV    = ["cal", "prot", "carbs", "fat"]
 
     for i, (label, key, unit, color, daily_ref) in enumerate(ARC_RINGS):
         r      = RING_OUTER - i * (RING_W + RING_GAP)
@@ -399,27 +398,21 @@ def make_weekly_card(data: dict) -> plt.Figure:
                 alpha=0.88, zorder=3,
             ))
 
-        # ring name label at the top of each arc (angle=90°)
-        mid_r = r - RING_W / 2
-        ax_arc.text(0, mid_r, _ABBREV[i],
-                   ha="center", va="center", fontsize=6,
-                   color="white" if pct > 0.5 else color,
-                   fontweight="bold", zorder=6)
-
-        # legend: 2 columns × 2 rows in the gap at the bottom
-        col_x = -0.60 + (i % 2) * 1.20
-        row_y = -0.72 - (i // 2) * 0.26
-        ax_arc.plot(col_x, row_y, "o", color=color, markersize=5.5, zorder=5)
+        # legend: color-coded text in gap, no dot markers, shows daily avg vs target
+        col_x = -1.10 + (i % 2) * 1.20
+        row_y = -0.78 - (i // 2) * 0.26
         if has_nut and target > 0:
-            val_str = f"{int(actual):,}" if unit == "kcal" else f"{actual:.0f}{unit}"
-            ax_arc.text(col_x + 0.09, row_y,
-                       f"{label}  {val_str}  ({pct * 100:.0f}%)",
+            avg     = actual / days_count
+            avg_str = f"{int(avg):,}" if unit == "kcal" else f"{avg:.0f}"
+            tgt_str = f"{int(daily_ref):,}" if unit == "kcal" else f"{daily_ref:.0f}"
+            ax_arc.text(col_x, row_y,
+                       f"{label}  {avg_str}/{tgt_str} {unit}/day  ({pct * 100:.0f}%)",
                        ha="left", va="center", fontsize=7.5,
-                       color=DEEP, alpha=0.75, zorder=5)
+                       color=color, alpha=0.9, zorder=5)
         else:
-            ax_arc.text(col_x + 0.09, row_y, label,
+            ax_arc.text(col_x, row_y, label,
                        ha="left", va="center", fontsize=7.5,
-                       color=DEEP, alpha=0.45, zorder=5)
+                       color=color, alpha=0.45, zorder=5)
 
     # center: calorie total (or placeholder)
     cal_actual = total_nut.get("calories_kcal", 0)
@@ -613,7 +606,6 @@ def make_daily_card(data: dict) -> plt.Figure:
     RING_OUTER = 0.90
     RING_W     = 0.13
     RING_GAP   = 0.04
-    _ABBREV    = ["cal", "prot", "carbs", "fat"]
 
     for i, (label, key, unit, color, daily_ref) in enumerate(ARC_RINGS):
         r      = RING_OUTER - i * (RING_W + RING_GAP)
@@ -631,26 +623,20 @@ def make_daily_card(data: dict) -> plt.Figure:
                 alpha=0.88, zorder=3,
             ))
 
-        # ring name label at the top of each arc (angle=90°)
-        mid_r = r - RING_W / 2
-        ax_arc.text(0, mid_r, _ABBREV[i],
-                   ha="center", va="center", fontsize=6,
-                   color="white" if pct > 0.5 else color,
-                   fontweight="bold", zorder=6)
-
-        col_x = -0.60 + (i % 2) * 1.20
-        row_y = -0.72 - (i // 2) * 0.26
-        ax_arc.plot(col_x, row_y, "o", color=color, markersize=5.5, zorder=5)
+        # legend: color-coded text in gap, no dot markers, shows today vs target
+        col_x = -1.10 + (i % 2) * 1.20
+        row_y = -0.78 - (i // 2) * 0.26
         if has_nut and daily_ref > 0:
-            val_str = f"{int(actual):,}" if unit == "kcal" else f"{actual:.0f}{unit}"
-            ax_arc.text(col_x + 0.09, row_y,
-                       f"{label}  {val_str}  ({pct * 100:.0f}%)",
+            val_str = f"{int(actual):,}" if unit == "kcal" else f"{actual:.0f}"
+            tgt_str = f"{int(daily_ref):,}" if unit == "kcal" else f"{daily_ref:.0f}"
+            ax_arc.text(col_x, row_y,
+                       f"{label}  {val_str}/{tgt_str} {unit}  ({pct * 100:.0f}%)",
                        ha="left", va="center", fontsize=7.5,
-                       color=DEEP, alpha=0.75, zorder=5)
+                       color=color, alpha=0.9, zorder=5)
         else:
-            ax_arc.text(col_x + 0.09, row_y, label,
+            ax_arc.text(col_x, row_y, label,
                        ha="left", va="center", fontsize=7.5,
-                       color=DEEP, alpha=0.45, zorder=5)
+                       color=color, alpha=0.45, zorder=5)
 
     cal_actual = total_nut.get("calories_kcal", 0)
     if has_nut and cal_actual > 0:
