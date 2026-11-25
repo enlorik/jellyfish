@@ -47,6 +47,23 @@ DAILY_REF = {
     "protein_g":     ("Protein",   "g",    50.0),
 }
 
+# ── Ana's personalized daily targets ─────────────────────────────────────────
+# 28yo, 163cm, 58kg, goal 53kg, lightly active
+# Mifflin-St Jeor BMR=1298, TDEE≈1784, 350kcal deficit → 1400kcal/day
+ANA_DAILY_TARGETS = {
+    "calories_kcal": 1400.0,
+    "protein_g":      95.0,
+    "carbs_g":       165.0,
+    "fat_g":          40.0,
+}
+
+ARC_RINGS = [
+    ("Calories", "calories_kcal", "kcal", "#C084FC", ANA_DAILY_TARGETS["calories_kcal"]),
+    ("Protein",  "protein_g",     "g",    "#A78BFA", ANA_DAILY_TARGETS["protein_g"]),
+    ("Carbs",    "carbs_g",       "g",    "#F472B6", ANA_DAILY_TARGETS["carbs_g"]),
+    ("Fat",      "fat_g",         "g",    "#FB7185", ANA_DAILY_TARGETS["fat_g"]),
+]
+
 # ── pastel sugar palette ──────────────────────────────────────────────────────
 BG        = "#FFF5F7"
 CARD_BG   = "#FEF0F3"
@@ -304,7 +321,7 @@ def add_food_journal_panel(ax, foods_by_day: dict, day_list: list, labels: list)
                     ha="left", va="center", fontsize=8,
                     color=PLUM, fontweight="bold",
                     transform=ax.transAxes)
-            ax.text(0.1, y, "  ·  ".join(foods),
+            ax.text(0.22, y, "  ·  ".join(foods),
                     ha="left", va="center", fontsize=8,
                     color=DEEP, transform=ax.transAxes)
 
@@ -358,15 +375,10 @@ def make_weekly_card(data: dict) -> plt.Figure:
     ax_arc.set_ylim(-1.25, 1.25)
     ax_arc.axis("off")
 
-    ARC_RINGS = [
-        ("Calories", "calories_kcal", "kcal", PLUM,     2000.0),
-        ("Protein",  "protein_g",     "g",    LAVENDER, 50.0),
-        ("Carbs",    "carbs_g",       "g",    PINK,     275.0),
-        ("Fat",      "fat_g",         "g",    ROSE,     78.0),
-    ]
     RING_OUTER = 0.90
     RING_W     = 0.13
     RING_GAP   = 0.04
+    _ABBREV    = ["cal", "prot", "carbs", "fat"]
 
     for i, (label, key, unit, color, daily_ref) in enumerate(ARC_RINGS):
         r      = RING_OUTER - i * (RING_W + RING_GAP)
@@ -386,6 +398,13 @@ def make_weekly_card(data: dict) -> plt.Figure:
                 width=RING_W, facecolor=color, edgecolor="none",
                 alpha=0.88, zorder=3,
             ))
+
+        # ring name label at the top of each arc (angle=90°)
+        mid_r = r - RING_W / 2
+        ax_arc.text(0, mid_r, _ABBREV[i],
+                   ha="center", va="center", fontsize=6,
+                   color="white" if pct > 0.5 else color,
+                   fontweight="bold", zorder=6)
 
         # legend: 2 columns × 2 rows in the gap at the bottom
         col_x = -0.60 + (i % 2) * 1.20
@@ -591,15 +610,10 @@ def make_daily_card(data: dict) -> plt.Figure:
     ax_arc.set_ylim(-1.25, 1.25)
     ax_arc.axis("off")
 
-    ARC_RINGS = [
-        ("Calories", "calories_kcal", "kcal", PLUM,     2000.0),
-        ("Protein",  "protein_g",     "g",    LAVENDER, 50.0),
-        ("Carbs",    "carbs_g",       "g",    PINK,     275.0),
-        ("Fat",      "fat_g",         "g",    ROSE,     78.0),
-    ]
     RING_OUTER = 0.90
     RING_W     = 0.13
     RING_GAP   = 0.04
+    _ABBREV    = ["cal", "prot", "carbs", "fat"]
 
     for i, (label, key, unit, color, daily_ref) in enumerate(ARC_RINGS):
         r      = RING_OUTER - i * (RING_W + RING_GAP)
@@ -616,6 +630,13 @@ def make_daily_card(data: dict) -> plt.Figure:
                 width=RING_W, facecolor=color, edgecolor="none",
                 alpha=0.88, zorder=3,
             ))
+
+        # ring name label at the top of each arc (angle=90°)
+        mid_r = r - RING_W / 2
+        ax_arc.text(0, mid_r, _ABBREV[i],
+                   ha="center", va="center", fontsize=6,
+                   color="white" if pct > 0.5 else color,
+                   fontweight="bold", zorder=6)
 
         col_x = -0.60 + (i % 2) * 1.20
         row_y = -0.72 - (i // 2) * 0.26
