@@ -47,7 +47,7 @@ UNIT_TO_GRAMS = {
     "g": 1.0, "gram": 1.0, "grams": 1.0,
     "kg": 1000.0,
     "slice": 28.0, "slices": 28.0,       # bread/cheese slice
-    "piece": 25.0, "pieces": 25.0,        # generic small piece
+    "piece": 100.0, "pieces": 100.0,      # last-resort fallback; LLM should prefer g
     "bowl": 250.0, "bowls": 250.0,        # standard bowl
     "plate": 350.0, "plates": 350.0,      # standard dinner plate
     "serving": 100.0, "servings": 100.0,
@@ -88,8 +88,13 @@ _EXTRACT_PROMPT = (
     'Extract food items from this message. Return JSON with key "items".\n'
     'Each item: {{"name": "food name", "amount": number_or_null, "unit": "unit_or_null"}}\n'
     'Allowed units: g, kg, ml, l, cup, glass, bowl, plate, slice, piece, serving, bite, donut\n'
-    '"a bowl" → amount=1 unit="bowl" | "a few slices" → amount=3 unit="slice" | '
-    '"one" or "a" → amount=1 | "some" → amount=null unit=null\n'
+    'For whole foods (fruits, vegetables, eggs, bread items), estimate the typical gram weight '
+    'and use unit="g" — do not use unit="piece". '
+    'Examples: apple→182g | banana→120g | egg→50g | grape→5g | orange→130g | '
+    'strawberry→12g | kiwi→70g | peach→150g | slice of bread→30g.\n'
+    'Only fall back to unit="piece" when you truly cannot estimate grams.\n'
+    '"a bowl"→amount=1,unit="bowl" | "a few slices"→amount=3,unit="slice" | '
+    '"one"/"a"→amount=1 | "some"→amount=null,unit=null\n'
     'Skip water. Strip adjectives (melted/spicy/grilled/fried/fresh) from food names.\n\n'
     'Message: "{text}"\n\nJSON:'
 )

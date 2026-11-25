@@ -378,6 +378,7 @@ def make_weekly_card(data: dict) -> plt.Figure:
     RING_OUTER = 0.90
     RING_W     = 0.13
     RING_GAP   = 0.04
+    _ABBREV    = ["cal", "prot", "carbs", "fat"]
 
     for i, (label, key, unit, color, daily_ref) in enumerate(ARC_RINGS):
         r      = RING_OUTER - i * (RING_W + RING_GAP)
@@ -398,9 +399,15 @@ def make_weekly_card(data: dict) -> plt.Figure:
                 alpha=0.88, zorder=3,
             ))
 
-        # legend: color-coded text in gap, no dot markers, shows daily avg vs target
+        # gap-bottom name label: angle=270° is in the unfilled gap, never occluded
+        mid_r = r - RING_W / 2
+        ax_arc.text(0, -mid_r, _ABBREV[i],
+                   ha="center", va="center", fontsize=6,
+                   color=color, fontweight="bold", zorder=6)
+
+        # legend: pushed below gap labels, shows daily avg vs target
         col_x = -1.10 + (i % 2) * 1.20
-        row_y = -0.78 - (i // 2) * 0.26
+        row_y = -0.96 - (i // 2) * 0.18
         if has_nut and target > 0:
             avg     = actual / days_count
             avg_str = f"{int(avg):,}" if unit == "kcal" else f"{avg:.0f}"
@@ -606,6 +613,7 @@ def make_daily_card(data: dict) -> plt.Figure:
     RING_OUTER = 0.90
     RING_W     = 0.13
     RING_GAP   = 0.04
+    _ABBREV    = ["cal", "prot", "carbs", "fat"]
 
     for i, (label, key, unit, color, daily_ref) in enumerate(ARC_RINGS):
         r      = RING_OUTER - i * (RING_W + RING_GAP)
@@ -623,9 +631,15 @@ def make_daily_card(data: dict) -> plt.Figure:
                 alpha=0.88, zorder=3,
             ))
 
-        # legend: color-coded text in gap, no dot markers, shows today vs target
+        # gap-bottom name label: angle=270° is in the unfilled gap, never occluded
+        mid_r = r - RING_W / 2
+        ax_arc.text(0, -mid_r, _ABBREV[i],
+                   ha="center", va="center", fontsize=6,
+                   color=color, fontweight="bold", zorder=6)
+
+        # legend: pushed below gap labels, shows today vs target
         col_x = -1.10 + (i % 2) * 1.20
-        row_y = -0.78 - (i // 2) * 0.26
+        row_y = -0.96 - (i // 2) * 0.18
         if has_nut and daily_ref > 0:
             val_str = f"{int(actual):,}" if unit == "kcal" else f"{actual:.0f}"
             tgt_str = f"{int(daily_ref):,}" if unit == "kcal" else f"{daily_ref:.0f}"
