@@ -194,7 +194,10 @@
     ],
     "entries": {
       "active-memory": {
-        "enabled": true
+        "enabled": true,
+        "config": {
+          "agents": ["main"]
+        }
       },
       "memory-core": {
         "config": {}
