@@ -196,8 +196,13 @@
       "active-memory": {
         "enabled": true,
         "config": {
-          "agents": ["main"],
-          "toolsAllow": ["wiki_search", "wiki_get"]
+          "agents": [
+            "main"
+          ],
+          "toolsAllow": [
+            "wiki_search",
+            "wiki_get"
+          ]
         }
       },
       "memory-core": {
