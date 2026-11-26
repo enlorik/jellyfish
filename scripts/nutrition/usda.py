@@ -48,6 +48,8 @@ FOOD_ALIASES = {
     "red apple":     "apple raw with skin",
     "lentil":        "lentils mature seeds cooked boiled",
     "lentils":       "lentils mature seeds cooked boiled",
+    "green lentils": "lentils mature seeds cooked boiled",
+    "red lentils":   "lentils mature seeds cooked boiled",
     "cocoa":         "cocoa powder unsweetened",
     "cocoa powder":  "cocoa powder unsweetened",
     "coconut cream": "coconut cream raw",

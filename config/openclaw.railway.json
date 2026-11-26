@@ -224,6 +224,9 @@
         }
       }
     },
+    "slots": {
+      "memory": "active-memory"
+    },
     "bundledDiscovery": "allowlist"
   },
   "commands": {
