@@ -9,6 +9,7 @@ DEMO_KEY works but is rate-limited (1000 req/hr).
 """
 
 import os
+import pathlib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -90,6 +91,65 @@ def _get_api_key(api_key=None):
     return api_key or os.environ.get("USDA_API_KEY", "DEMO_KEY")
 
 
+def _get_gemini_key():
+    key = os.environ.get("GEMINI_API_KEY", "")
+    if not key:
+        try:
+            secrets = pathlib.Path.home() / ".openclaw" / "secrets.json"
+            key = json.loads(secrets.read_text()).get("GEMINI_API_KEY", "")
+        except Exception:
+            pass
+    return key
+
+
+def _validate_match(original_query: str, usda_match: str, data_type: str, kcal: float | None) -> bool:
+    """Ask Gemini Flash if this USDA match makes sense for the queried food.
+
+    Only runs for Branded results — Foundation/SR Legacy/Survey are curated and
+    trusted. Returns True (accept) or False (reject and retry). Fails open so a
+    Gemini outage never blocks enrichment.
+    """
+    if data_type != "Branded":
+        return True
+
+    api_key = _get_gemini_key()
+    if not api_key:
+        return True
+
+    kcal_str = f"{kcal} kcal/100g" if kcal is not None else "unknown kcal"
+    prompt = (
+        f'Food being looked up: "{original_query}". '
+        f'USDA matched: "{usda_match}" ({data_type}, {kcal_str}). '
+        f'Is this a reasonable nutritional match for the actual food? '
+        f'Reply YES or NO only.'
+    )
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"maxOutputTokens": 5, "temperature": 0},
+    }
+    try:
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models"
+            "/gemini-flash-lite-latest:generateContent?key=" + api_key
+        )
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as r:
+            answer = json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"]
+            verdict = answer.strip().upper()
+            accepted = verdict.startswith("YES")
+            if not accepted:
+                print(f"  [usda/validate] Gemini rejected '{usda_match}' for '{original_query}' ({verdict})")
+            return accepted
+    except Exception as e:
+        print(f"  [usda/validate] check failed ({e}), accepting anyway")
+        return True
+
+
 def _fetch(path, params):
     url = f"{BASE_URL}{path}?" + urllib.parse.urlencode(params)
     with urllib.request.urlopen(url, timeout=10) as r:
@@ -118,36 +178,51 @@ def _score_food(food, query):
     return score
 
 
-def lookup(food_name: str, api_key: str = None) -> dict | None:
-    food_name = FOOD_ALIASES.get(food_name.lower().strip(), food_name)
-    """
-    Look up nutritional data for a food item.
-    Returns a dict with nutritional values per 100g, or None if not found.
-    """
-    key = _get_api_key(api_key)
+def _search(query: str, key: str) -> list:
     try:
-        data = _fetch("/foods/search", {
-            "query": food_name,
-            "api_key": key,
-            "pageSize": 10,
-        })
+        data = _fetch("/foods/search", {"query": query, "api_key": key, "pageSize": 10})
+        return data.get("foods", [])
     except urllib.error.HTTPError as e:
         if e.code == 429:
             print(f"  [usda] rate limited — wait a moment, then retry")
         else:
-            print(f"  [usda] HTTP {e.code} fetching '{food_name}'")
-        return None
+            print(f"  [usda] HTTP {e.code} fetching '{query}'")
+        return []
     except Exception as e:
-        print(f"  [usda] error fetching '{food_name}': {e}")
-        return None
+        print(f"  [usda] error fetching '{query}': {e}")
+        return []
 
-    foods = data.get("foods", [])
+
+def lookup(food_name: str, api_key: str = None) -> dict | None:
+    """Look up nutritional data for a food item.
+
+    Returns a dict with nutritional values per 100g, or None if not found.
+    Runs an AI sanity check on Branded results and retries with a more specific
+    query if the match looks wrong.
+    """
+    original = food_name.lower().strip()
+    resolved = FOOD_ALIASES.get(original, food_name)
+    key = _get_api_key(api_key)
+
+    foods = _search(resolved, key)
     if not foods:
         return None
 
-    # pick best match
-    best = max(foods, key=lambda f: _score_food(f, food_name))
+    best = max(foods, key=lambda f: _score_food(f, resolved))
     nutrients = _extract_nutrients(best.get("foodNutrients", []))
+    if not nutrients:
+        return None
+
+    # AI sanity check — only triggers for Branded results
+    if not _validate_match(original, best.get("description", ""), best.get("dataType", ""), nutrients.get("calories_kcal")):
+        retry_query = resolved + " whole food"
+        retry_foods = _search(retry_query, key)
+        if retry_foods:
+            best = max(retry_foods, key=lambda f: _score_food(f, retry_query))
+            retry_nutrients = _extract_nutrients(best.get("foodNutrients", []))
+            if retry_nutrients:
+                nutrients = retry_nutrients
+                print(f"  [usda/validate] retry matched '{best.get('description')}' ({best.get('dataType')})")
 
     if not nutrients:
         return None
