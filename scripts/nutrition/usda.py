@@ -42,7 +42,14 @@ FOOD_ALIASES = {
     "egg":           "scrambled egg",
     "eggs":          "scrambled eggs",
     "banana":        "banana raw",
-    "apple":         "apple raw",
+    "apple":         "apple raw with skin",
+    "green apple":   "apple raw with skin",
+    "red apple":     "apple raw with skin",
+    "lentil":        "lentils mature seeds cooked boiled",
+    "lentils":       "lentils mature seeds cooked boiled",
+    "cocoa":         "cocoa powder unsweetened",
+    "cocoa powder":  "cocoa powder unsweetened",
+    "coconut cream": "coconut cream raw",
     "orange":        "orange raw",
     "soup":          "chicken soup",
     "oats":          "oatmeal cooked",
@@ -69,8 +76,14 @@ NUTRIENTS = {
     "sat_fat_g":      {"names": ["Fatty acids, total saturated"],        "unit": "G"},
 }
 
-# Prefer these data types (more curated/complete)
-PREFERRED_DATA_TYPES = ["Foundation", "SR Legacy", "Survey (FNDDS)", "Branded"]
+# Bonus scores by data type — Foundation/SR Legacy win decisively over Branded
+# for whole foods; Branded only wins if it matches many more query words
+DATA_TYPE_BONUS = {
+    "Foundation": 10,
+    "SR Legacy": 8,
+    "Survey (FNDDS)": 2,
+    "Branded": 0,
+}
 
 
 def _get_api_key(api_key=None):
@@ -100,9 +113,8 @@ def _score_food(food, query):
     desc = food.get("description", "").lower()
     query_words = query.lower().split()
     score = sum(1 for w in query_words if w in desc)
-    # bonus for preferred data types
     dt = food.get("dataType", "")
-    score += PREFERRED_DATA_TYPES.index(dt) * -0.1 if dt in PREFERRED_DATA_TYPES else -10
+    score += DATA_TYPE_BONUS.get(dt, -5)
     return score
 
 

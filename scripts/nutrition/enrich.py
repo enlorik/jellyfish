@@ -54,6 +54,9 @@ UNIT_TO_GRAMS = {
     "handful": 40.0, "handfuls": 40.0,
     "bite": 15.0, "bites": 15.0,
     "donut": 50.0, "donuts": 50.0,
+    "tablespoon": 15.0, "tablespoons": 15.0, "tbsp": 15.0,
+    "teaspoon": 5.0, "teaspoons": 5.0, "tsp": 5.0,
+    "spoon": 15.0, "spoons": 15.0,
 }
 
 
@@ -87,7 +90,7 @@ def weight_grams(amount, unit: str | None) -> float | None:
 _EXTRACT_PROMPT = (
     'Extract food items from this message. Return JSON with key "items".\n'
     'Each item: {{"name": "food name", "amount": number_or_null, "unit": "unit_or_null"}}\n'
-    'Allowed units: g, kg, ml, l, cup, glass, bowl, plate, slice, piece, serving, bite, donut\n'
+    'Allowed units: g, kg, ml, l, cup, glass, bowl, plate, slice, piece, serving, bite, donut, spoon, tablespoon, teaspoon\n'
     'For whole foods (fruits, vegetables, eggs, bread items), estimate the typical gram weight '
     'and use unit="g" — do not use unit="piece". '
     'Examples: apple→182g | banana→120g | egg→50g | grape→5g | orange→130g | '
@@ -95,6 +98,12 @@ _EXTRACT_PROMPT = (
     'Only fall back to unit="piece" when you truly cannot estimate grams.\n'
     '"a bowl"→amount=1,unit="bowl" | "a few slices"→amount=3,unit="slice" | '
     '"one"/"a"→amount=1 | "some"→amount=null,unit=null\n'
+    'When a homemade or composite dish lists its ingredients with proportions '
+    '(e.g. "it\'s 50% lentils, 50% cocoa"), split into one item per ingredient and '
+    'divide the stated portion by the proportion. Example: "5 spoons of a cake '
+    'that\'s 50% lentils and 50% cocoa" → [{name:"lentils",amount:2.5,unit:"spoon"}, '
+    '{name:"cocoa powder",amount:2.5,unit:"spoon"}]. '
+    'If a dish has an ingredient list but no proportions, split into equal parts.\n'
     'Skip water. Strip adjectives (melted/spicy/grilled/fried/fresh) from food names.\n\n'
     'Message: "{text}"\n\nJSON:'
 )
