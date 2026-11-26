@@ -3,7 +3,7 @@
     "defaults": {
       "workspace": "/home/lumine",
       "model": {
-        "primary": "deepseek/deepseek-v4-flash"
+        "primary": "deepseek/deepseek-chat"
       },
       "imageModel": {
         "primary": "google/gemini-3-flash-preview"
@@ -196,7 +196,8 @@
       "active-memory": {
         "enabled": true,
         "config": {
-          "agents": ["main"]
+          "agents": ["main"],
+          "toolsAllow": ["wiki_search", "wiki_get"]
         }
       },
       "memory-core": {
