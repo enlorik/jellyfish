@@ -3,7 +3,7 @@
     "defaults": {
       "workspace": "/home/lumine",
       "model": {
-        "primary": "deepseek/deepseek-chat"
+        "primary": "deepseek/deepseek-v4-pro"
       },
       "imageModel": {
         "primary": "google/gemini-3-flash-preview"
