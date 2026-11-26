@@ -361,7 +361,7 @@ async function logFoodFromImage(jsonText) {
 }
 
 // ── Gemini Vision: describe food in a Discord image ───────────────────────────
-async function describeImageViaGemini(imageUrl) {
+async function describeImageViaGemini(imageUrl, { base64Data, mimeType: inlineMimeType } = {}) {
   let apiKey = process.env.GEMINI_API_KEY || "";
   if (!apiKey) {
     try { apiKey = JSON.parse(await readFile(SECRETS_FILE, "utf8")).GEMINI_API_KEY || ""; } catch {}
@@ -369,12 +369,17 @@ async function describeImageViaGemini(imageUrl) {
   if (!apiKey) return null;
 
   let imageData, mimeType;
-  try {
-    const imgRes = await fetch(imageUrl, { signal: AbortSignal.timeout(10000) });
-    if (!imgRes.ok) return null;
-    mimeType = imgRes.headers.get("content-type")?.split(";")[0] || "image/jpeg";
-    imageData = Buffer.from(await imgRes.arrayBuffer()).toString("base64");
-  } catch { return null; }
+  if (base64Data) {
+    imageData = base64Data;
+    mimeType = inlineMimeType || "image/jpeg";
+  } else {
+    try {
+      const imgRes = await fetch(imageUrl, { signal: AbortSignal.timeout(10000) });
+      if (!imgRes.ok) return null;
+      mimeType = imgRes.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+      imageData = Buffer.from(await imgRes.arrayBuffer()).toString("base64");
+    } catch { return null; }
+  }
 
   const payload = {
     contents: [{ parts: [
@@ -854,6 +859,8 @@ export default definePluginEntry({
     // history loaded lazily — handlers register synchronously, history populates async
     const history = [];
     loadHistory().then(h => history.push(...h)).catch(() => {});
+    // sessions where FOODLOG tag handled food logging — reply_dispatch skips these
+    const _foodlogHandledSessions = new Set();
     const replayFile = "/home/lumine/memory/reply-replay-history.json";
     let replayHistory = {};
     readFile(replayFile, "utf8").then(raw => { try { replayHistory = JSON.parse(raw); } catch {} }).catch(() => {});
@@ -883,6 +890,8 @@ export default definePluginEntry({
       let foodAck = "";
       const foodMatch = FOODLOG_RE.exec(visible);
       if (foodMatch) {
+        const sk = ctx?.runId ?? ctx?.sessionKey ?? "";
+        if (sk) { _foodlogHandledSessions.add(sk); setTimeout(() => _foodlogHandledSessions.delete(sk), 15000); }
         logFoodFromImage(foodMatch[1]).catch(() => {}); // fire-and-forget async
         visible = visible.replace(FOODLOG_RE, "").trim();
         try {
@@ -909,36 +918,39 @@ export default definePluginEntry({
       return stripped !== original ? { content: stripped } : undefined;
     });
 
+    // ── food photo via reply_dispatch (images arrive as base64, CDN URL never in event.content) ──
+    api.on("reply_dispatch", async (event) => {
+      if (!event.images?.length) return;
+      const sk = event.runId ?? event.sessionKey ?? "";
+      if (sk && _foodlogHandledSessions.has(sk)) { _foodlogHandledSessions.delete(sk); return; }
+      const img = event.images[0];
+      const description = await describeImageViaGemini(null, { base64Data: img.data, mimeType: img.mimeType });
+      if (!description) return;
+      const llm = await llmMealCheck(description);
+      const items = (llm && llm !== LLM_ERROR)
+        ? (llm.items || []).map(i => [i.amount, i.unit, i.name].filter(Boolean).join(" ").trim()).filter(Boolean)
+        : [];
+      await appendEntry({
+        ts: new Date().toISOString(), kind: "meal",
+        ...(items.length ? { items } : {}),
+        notes: description.slice(0, 120), source: "photo-vision",
+      });
+      await updateHeartbeat("meal");
+      triggerEnrich();
+    });
+
     api.on("message_received", async (event) => {
       if (!event.senderId || !event.senderId.includes(OWNER_ID)) return;
-const text = event.content ?? "";
-      if (!text.trim()) return;
+      const text = event.content ?? "";
 
-      // record that Ellis texted (care-reminder reads this)
+      // record that Ellis texted (care-reminder reads this) — fires even for image-only messages
       try {
         const state = JSON.parse(await readFile(HEARTBEAT, "utf8"));
         state.lastUserMessage = new Date().toISOString();
         await writeFile(HEARTBEAT, JSON.stringify(state));
       } catch {}
 
-      // ── food photo: detect Discord image URL, describe via Gemini Vision ─────
-      const imageMatch = text.match(DISCORD_IMAGE_RE);
-      if (imageMatch) {
-        const description = await describeImageViaGemini(imageMatch[0]);
-        if (description) {
-          const llm = await llmMealCheck(description);
-          const items = (llm && llm !== LLM_ERROR)
-            ? (llm.items || []).map(i => [i.amount, i.unit, i.name].filter(Boolean).join(" ").trim()).filter(Boolean)
-            : [];
-          await appendEntry({
-            ts: new Date().toISOString(), kind: "meal",
-            ...(items.length ? { items } : {}),
-            notes: description.slice(0, 120), source: "photo-vision",
-          });
-          await updateHeartbeat("meal");
-          triggerEnrich();
-        }
-      }
+      if (!text.trim()) return;
 
       // ── todo: add ──────────────────────────────────────────────────────────
       if (TODO_ADD_RE.test(text)) {
