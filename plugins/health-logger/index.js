@@ -920,11 +920,14 @@ export default definePluginEntry({
 
     // ── food photo via reply_dispatch (images arrive as base64, CDN URL never in event.content) ──
     api.on("reply_dispatch", async (event) => {
+      console.log("[health-logger] reply_dispatch fired, images:", event.images?.length ?? 0);
       if (!event.images?.length) return;
       const sk = event.runId ?? event.sessionKey ?? "";
       if (sk && _foodlogHandledSessions.has(sk)) { _foodlogHandledSessions.delete(sk); return; }
       const img = event.images[0];
+      console.log("[health-logger] calling Gemini Vision for image mimeType:", img.mimeType, "dataLen:", img.data?.length);
       const description = await describeImageViaGemini(null, { base64Data: img.data, mimeType: img.mimeType });
+      console.log("[health-logger] Gemini Vision description:", description?.slice(0, 100) ?? "null");
       if (!description) return;
       const llm = await llmMealCheck(description);
       const items = (llm && llm !== LLM_ERROR)
