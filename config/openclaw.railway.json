@@ -92,7 +92,8 @@
           "channels": {
             "claude-relay": {
               "enabled": false
-            }
+            },
+            "*": {}
           }
         }
       }
