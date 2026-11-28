@@ -9,7 +9,7 @@
         "primary": "google/gemini-3-flash-preview"
       },
       "systemPromptOverride": "Personal assistant instructions.",
-      "thinkingDefault": "off",
+      "thinkingDefault": "medium",
       "contextInjection": "always"
     }
   },
