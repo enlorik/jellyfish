@@ -6,7 +6,10 @@
         "primary": "deepseek/deepseek-v4-flash"
       },
       "imageModel": {
-        "primary": "google/gemini-3-flash-preview"
+        "primary": "google/gemini-3-flash-preview",
+        "fallbacks": [
+          "google/gemini-3.1-flash-lite"
+        ]
       },
       "systemPromptOverride": "Personal assistant instructions.",
       "thinkingDefault": "medium",
