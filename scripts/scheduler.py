@@ -12,6 +12,28 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+PIDFILE = Path.home() / "memory" / "scheduler.pid"
+
+
+def _acquire_pid_lock() -> bool:
+    """Return True if this process should run; False if another instance is live."""
+    pid = os.getpid()
+    if PIDFILE.exists():
+        try:
+            old_pid = int(PIDFILE.read_text().strip())
+            # Check if old process is still alive
+            os.kill(old_pid, 0)
+            # It's alive — we're the duplicate, exit
+            return False
+        except PermissionError:
+            return False  # process exists but different owner — still alive
+        except ProcessLookupError:
+            pass  # old process is gone, safe to take over
+        except ValueError:
+            pass  # corrupt pidfile, overwrite it
+    PIDFILE.write_text(str(pid))
+    return True
+
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.date import DateTrigger
@@ -219,6 +241,10 @@ def drain_notify_queue():
 # ── main ──────────────────────────────────────────────────────────────────────
 
 def main():
+    if not _acquire_pid_lock():
+        print(f"[scheduler] another instance is running, exiting", flush=True)
+        sys.exit(0)
+
     scheduler = BlockingScheduler()
 
     # Daily sunset scheduler — fires at 08:05 Zagreb, then adds DateTrigger jobs
@@ -296,7 +322,13 @@ def main():
         schedule_sunset_reminders(scheduler)
 
     log(f"All jobs scheduled: {[j.id for j in scheduler.get_jobs()]}")
-    scheduler.start()
+    try:
+        scheduler.start()
+    finally:
+        try:
+            PIDFILE.unlink(missing_ok=True)
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
