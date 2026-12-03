@@ -10,6 +10,7 @@ const WRITER = [
   "No extra facts, no guessed citations, no raw links, no Markdown tables or formatting.",
   "Cite only source ids already referenced beside the same claim in the draft; omit source ids if the mapping is unclear.",
   "Use at most three distinct source ids in the whole response.",
+  "Output limits: lead at most 190 characters, each bullet label at most 32 characters, each bullet text at most 150 characters. Return only the JSON object, without code fences.",
   'Return strict JSON: {"lead":"direct answer", "bullets":[{"label":"Short label","text":"One short detail","sources":[1]}]}.',
 ].join(" ");
 
@@ -140,8 +141,8 @@ function discord(sessionKey) {
 
 const toolName = "brave_digest";
 
-function toolResult(content, formatted) {
-  return { content: [{ type: "text", text: content }], details: { formatted } };
+function toolResult(content, formatted, reason) {
+  return { content: [{ type: "text", text: content }], details: { formatted, ...(reason ? {reason} : {}) } };
 }
 
 export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS) {
@@ -194,11 +195,14 @@ export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS
       async execute(callId, params) {
         const run = calls.get(callId);
         calls.delete(callId);
-        const fallback = () => toolResult("Formatting unavailable. Reply normally in two to four short sentences, with a bold conclusion and one to three short descriptive source links separated by ✧. Preserve uncertainty; no raw URL dump or Markdown table.", false);
+        const fallback = (reason) => {
+          api.logger?.warn?.(`[brave-digest] fallback: ${reason}`);
+          return toolResult("Formatting unavailable. Reply normally in two to four short sentences, with a bold conclusion and one to three short descriptive source links separated by ✧. Preserve uncertainty; no raw URL dump or Markdown table.", false, reason);
+        };
         if (!run || run.expires < now() || run.sessionKey !== ctx.sessionKey ||
-            typeof params?.draft !== "string" || params.draft.length > MAX_INPUT || params.draft.includes("```")) return fallback();
+            typeof params?.draft !== "string" || params.draft.length > MAX_INPUT || params.draft.includes("```")) return fallback('invalid_or_unbound_turn');
         const draft = compactDraft(params.draft, run.urls);
-        if (!draft.sources.length) return fallback();
+        if (!draft.sources.length) return fallback('no_current_sources');
         try {
           // No explicit model override: the host uses the configured default.
           // This inference API has no tools and cannot search or post again.
@@ -217,10 +221,11 @@ export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS
           ]);
           const formatted = render(JSON.parse(result.text), draft.sources, draft.labels);
           if (formatted) return toolResult(formatted, true);
-        } catch {
+        } catch (error) {
           // A slow, unsupported or malformed completion is not a reply failure.
+          return fallback(error?.name === 'SyntaxError' ? 'invalid_json' : error?.name === 'TimeoutError' ? 'timeout' : 'completion_error');
         }
-        return fallback();
+        return fallback('invalid_output');
       },
     };
   }, { name: toolName });
