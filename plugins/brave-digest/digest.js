@@ -28,6 +28,13 @@ function markdownHref(url) {
   return `<${url.href.replaceAll("(", "%28").replaceAll(")", "%29")}>`;
 }
 
+function sourceLabel(url) {
+  if (url.hostname.startsWith('docs.')) return 'Docs';
+  if (url.hostname==='github.com') return 'GitHub';
+  if (url.hostname==='pubmed.ncbi.nlm.nih.gov') return 'Study';
+  return 'Source';
+}
+
 function payload(result) {
   if (result?.details?.provider === "brave") return result.details;
   if (result?.provider === "brave") return result;
@@ -121,7 +128,7 @@ function render(value, sources, labels) {
   });
   const bibliography = [...picked].sort((a, b) => a - b).map((id) => {
     const url = sources[id - 1];
-    const label = labels.get(url.href) ?? `Source ${id}`;
+    const label = labels.get(url.href) ?? sourceLabel(url);
     return `[${id} · ${label}](${markdownHref(url)})`;
   });
   const content = [`✦ **${lead}**`, lines.join("\n"), bibliography.join(" ✧ ")]
