@@ -36,8 +36,11 @@ function harness(response = good, timeout = 30, state = {runs:new Map(),calls:ne
     requests,
     createTool,
     setTime: (t) => { time = t; },
-    finalize(text = 'A long unformatted reply.', context = discord, event = {}) {
-      return handlers.before_agent_finalize({lastAssistantMessage:text,stopHookActive:false,...event},context);
+    finish(text=draft,context=discord) {
+      handlers.agent_end({messages:[{role:'assistant',content:[{type:'text',text}]}]},context);
+    },
+    send(text = draft, context = discord) {
+      return handlers.message_sending({content:text},{channelId:'discord',...context});
     },
     search(provider = "brave", context = discord, sourceUrls = urls) {
       handlers.after_tool_call({
@@ -117,19 +120,18 @@ test("code requests skip the formatter and its model call", async () => {
   assert.equal(h.requests.length, 0);
 });
 
-test("the final reply check catches a skipped digest once on the same turn", () => {
-  const h = harness();
-  assert.equal(h.finalize(), undefined);
+test("the delivery hook formats a skipped digest once on the same turn", async () => {
+  const h=harness();
+  assert.equal(await h.send(),undefined);
   h.search();
-  assert.equal(h.finalize('Different run.', {...discord,runId:'other'}),undefined);
-  assert.equal(h.finalize('```cpp\ncode\n```'),undefined);
-  assert.equal(h.finalize('Scheduled.', {...discord,trigger:'cron'}),undefined);
-  assert.equal(h.finalize('Already revising.',discord,{stopHookActive:true}),undefined);
-  const decision=h.finalize();
-  assert.equal(decision.action,'revise');
-  assert.equal(decision.retry.maxAttempts,1);
-  assert.match(decision.retry.instruction,/Do not search again/u);
-  assert.equal(h.finalize(),undefined);
+  h.finish();
+  assert.equal(await h.send(draft,{...discord,runId:'other'}),undefined);
+  assert.equal(await h.send('```cpp\ncode\n```'),undefined);
+  assert.equal(await h.send(draft,{...discord,channelId:'telegram'}),undefined);
+  const result=await h.send();
+  assert.ok(result.content.startsWith('✦ **'));
+  assert.equal((await h.send()).content,result.content);
+  assert.equal(h.requests.length,1);
 });
 
 test("startup hooks and separately registered agent tools share the same bounded turn", async () => {
@@ -139,18 +141,42 @@ test("startup hooks and separately registered agent tools share the same bounded
   startup.search();
   const result=await agentTools.call();
   assert.equal(result.details.formatted,true);
-  assert.equal(startup.finalize(result.content[0].text),undefined);
+  startup.finish(result.content[0].text);
+  assert.equal((await startup.send(result.content[0].text)).content,result.content[0].text);
   assert.equal(agentTools.requests.length,1);
   assert.equal((await startup.call(draft,discord,'second')).details.formatted,false);
   const isolated=harness();
   assert.equal((await isolated.call()).details.formatted,false);
 });
 
-test("a valid digest is accepted but an appended second answer gets one revision", async () => {
+test("delivery preserves the formatted result instead of the model's second rewrite", async () => {
   const h=harness();h.search();const result=await h.call();
-  assert.equal(h.finalize(result.content[0].text),undefined);
-  assert.equal(h.finalize(result.content[0].text+' Extra answer.').action,'revise');
-  assert.equal(h.finalize('Again.'),undefined);
+  h.finish('A rewritten answer with extra detail.');
+  assert.equal((await h.send('A rewritten answer with extra detail.')).content,result.content[0].text);
+  assert.equal(h.requests.length,1);
+  assert.equal(await h.send(draft,{...discord,sessionKey:'agent:main:discord:direct:other'}),undefined);
+});
+
+test("delivery without runId requires the exact recorded final draft and session", async () => {
+  const h=harness();h.search();
+  assert.equal(await h.send(draft,{...discord,runId:undefined}),undefined);
+  h.finish();
+  assert.equal(await h.send('Different reply.',{...discord,runId:undefined}),undefined);
+  assert.ok((await h.send(draft,{...discord,runId:undefined})).content.startsWith('✦ **'));
+});
+
+test("a generic sender without session identity must match the authoritative recipient", async () => {
+  const h=harness();h.search();h.finish();
+  const context={sessionKey:undefined,runId:undefined,conversationId:'user:101'};
+  assert.equal(await h.send(draft,context),undefined);
+  assert.ok((await h.send(draft,{...context,conversationId:'user:100'})).content.startsWith('✦ **'));
+});
+
+test("ambiguous identical pending replies never select the newest conversation turn", async () => {
+  const h=harness();h.search();h.finish();
+  const other={...discord,runId:'other'};h.search('brave',other);h.finish(draft,other);
+  assert.equal(await h.send(draft,{...discord,runId:undefined}),undefined);
+  assert.equal(h.requests.length,0);
 });
 
 test("more than three distinct model citations cannot create a bloated source footer", async () => {
