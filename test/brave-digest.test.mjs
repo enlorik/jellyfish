@@ -36,6 +36,9 @@ function harness(response = good, timeout = 30) {
     requests,
     createTool,
     setTime: (t) => { time = t; },
+    finalize(text = 'A long unformatted reply.', context = discord, event = {}) {
+      return handlers.before_agent_finalize({lastAssistantMessage:text,stopHookActive:false,...event},context);
+    },
     search(provider = "brave", context = discord, sourceUrls = urls) {
       handlers.after_tool_call({
         toolName: "web_search",
@@ -96,6 +99,28 @@ test("code requests skip the formatter and its model call", async () => {
   const result = await h.call(`Code: \`\`\`python\nprint(1)\n\`\`\` [Docs](${urls[0]})`);
   assert.equal(result.details.formatted, false);
   assert.equal(h.requests.length, 0);
+});
+
+test("the final reply check catches a skipped digest once on the same turn", () => {
+  const h = harness();
+  assert.equal(h.finalize(), undefined);
+  h.search();
+  assert.equal(h.finalize('Different run.', {...discord,runId:'other'}),undefined);
+  assert.equal(h.finalize('```cpp\ncode\n```'),undefined);
+  assert.equal(h.finalize('Scheduled.', {...discord,trigger:'cron'}),undefined);
+  assert.equal(h.finalize('Already revising.',discord,{stopHookActive:true}),undefined);
+  const decision=h.finalize();
+  assert.equal(decision.action,'revise');
+  assert.equal(decision.retry.maxAttempts,1);
+  assert.match(decision.retry.instruction,/Do not search again/u);
+  assert.equal(h.finalize(),undefined);
+});
+
+test("a valid digest is accepted but an appended second answer gets one revision", async () => {
+  const h=harness();h.search();const result=await h.call();
+  assert.equal(h.finalize(result.content[0].text),undefined);
+  assert.equal(h.finalize(result.content[0].text+' Extra answer.').action,'revise');
+  assert.equal(h.finalize('Again.'),undefined);
 });
 
 test("more than three distinct model citations cannot create a bloated source footer", async () => {
