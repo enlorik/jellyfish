@@ -141,6 +141,15 @@ function discord(sessionKey) {
   return typeof sessionKey === "string" && /(?:^|:)discord:(?:direct|channel|group):/u.test(sessionKey);
 }
 
+function finalText(text) {
+  return text.trim().replace(/^\[\[reply_to_(?:current|[^\]]+)\]\]\s*/u, "");
+}
+
+function sessionTarget(key) {
+  const match=key?.match(/:discord:(direct|channel|group):(\d+)$/u);
+  return match ? `${match[1]==='direct'?'user':'channel'}:${match[2]}` : undefined;
+}
+
 const toolName = "brave_digest";
 
 function toolResult(content, formatted, reason) {
@@ -156,6 +165,42 @@ export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS
   const state = testState ?? (globalThis[STATE] ??= {runs:new Map(),calls:new Map()});
   const {runs,calls} = state;
 
+  async function format(run, rawDraft, sessionKey) {
+    const fallback = (reason) => {
+      api.logger?.warn?.(`[brave-digest] fallback: ${reason}`);
+      return toolResult("Formatting unavailable. Reply normally in two to four short sentences, with a bold conclusion and one to three short descriptive source links separated by ✧. Preserve uncertainty; no raw URL dump or Markdown table.", false, reason);
+    };
+    if (!run || run.expires < now() || run.sessionKey !== sessionKey ||
+        typeof rawDraft !== "string" || rawDraft.length > MAX_INPUT || rawDraft.includes("```")) return fallback('invalid_or_unbound_turn');
+    const draft = compactDraft(rawDraft, run.urls);
+    if (!draft.sources.length) return fallback('no_current_sources');
+    try {
+      // No explicit model override: the host uses the configured default.
+      // This inference API has no tools and cannot search or post again.
+      const signal = AbortSignal.timeout(timeoutMs);
+      const completion = api.runtime.llm.complete({
+        messages: [{ role: "user", content: JSON.stringify({ draft: draft.text }) }],
+        systemPrompt: WRITER,
+        purpose: "Format Brave search reply for Discord",
+        maxTokens: 420,
+        temperature: 0.1,
+        signal,
+      });
+      const result = await Promise.race([
+        completion,
+        new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true })),
+      ]);
+      const formatted = render(JSON.parse(result.text), draft.sources, draft.labels);
+      if (formatted) {
+        run.formattedText = formatted;
+        return toolResult(formatted, true);
+      }
+    } catch (error) {
+      // A slow, unsupported or malformed completion is not a reply failure.
+      return fallback(error?.name === 'SyntaxError' ? 'invalid_json' : error?.name === 'TimeoutError' ? 'timeout' : 'completion_error');
+    }
+  return fallback('invalid_output');
+  }
   api.on("after_tool_call", (event, ctx) => {
     if (event.toolName !== "web_search" || event.error || !discord(ctx.sessionKey)) return;
     const runId = ctx.runId ?? event.runId;
@@ -171,7 +216,7 @@ export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS
       if (combined.size === 24) break;
       combined.set(url.href, url);
     }
-    runs.set(runId, { urls: [...combined.values()], sessionKey: ctx.sessionKey, expires: time + TTL });
+    runs.set(runId, { runId, urls: [...combined.values()], sessionKey: ctx.sessionKey, expires: time + TTL });
   });
 
   // Associate the caller with the host's current run, never an id supplied by
@@ -187,28 +232,38 @@ export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS
     calls.set(callId, run);
   });
 
-  // A low-thinking model can ignore an available tool. Enforce one final
-  // summary pass on the same Brave-backed user turn, never on a later chat.
-  api.on("before_agent_finalize", (event, ctx) => {
-    if (!discord(ctx.sessionKey) || event.stopHookActive ||
-        ['cron', 'heartbeat', 'subagent'].includes(ctx.trigger)) return;
-    const run = runs.get(ctx.runId ?? event.runId);
-    if (!run || run.expires < now() || run.sessionKey !== ctx.sessionKey ||
-        run.revisionRequested || typeof event.lastAssistantMessage !== 'string' ||
-        event.lastAssistantMessage.includes('```')) return;
-    if (run.used && (!run.formattedText || event.lastAssistantMessage.trim() === run.formattedText)) return;
-    run.revisionRequested = true;
-    return {
-      action: 'revise',
-      reason: 'Finish the existing Brave-backed reply with its concise summary.',
-      retry: {
-        instruction: run.formattedText
-          ? 'Return the existing brave_digest formatted result exactly, without a preface, second answer or extra links. Do not search or call any tools again.'
-          : 'Before finalizing, call brave_digest exactly once with your existing grounded draft and its original source links, then return its formatted result directly. Do not search again. If it is unavailable, use two to four short sentences with a bold conclusion and one to three short source labels separated by ✧; preserve uncertainty.',
-        idempotencyKey: 'brave-digest-final-summary',
-        maxAttempts: 1,
-      },
-    };
+  // Some delivery paths omit runId. Bind the exact final draft in advance;
+  // never select a run just because it is the latest one in a conversation.
+  api.on('agent_end', (event,ctx) => {
+    if (!discord(ctx.sessionKey)) return;
+    const run=runs.get(ctx.runId);
+    if (!run || run.sessionKey!==ctx.sessionKey || run.expires<now()) return;
+    const last=[...(event.messages??[])].reverse().find(m=>m?.role==='assistant');
+    const text=typeof last?.content==='string' ? last.content :
+      (last?.content??[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    if (text) run.finalDraft=finalText(text);
+  });
+
+  // Delivery is the last reliable boundary: the model can skip the tool or
+  // rewrite its result. Apply the same summary once, only to the same run.
+  api.on('message_sending', async (event, ctx) => {
+    if (ctx.channelId !== 'discord' ||
+        typeof event.content !== 'string' || event.content.includes('```')) return;
+    const candidates=[...runs.values()].filter(run=>
+      run.expires>=now() && run.finalDraft===finalText(event.content) &&
+      (!ctx.runId || ctx.runId===run.runId) &&
+      (ctx.sessionKey ? ctx.sessionKey===run.sessionKey :
+        [event.to,ctx.conversationId].includes(sessionTarget(run.sessionKey)) && !!sessionTarget(run.sessionKey)));
+    if (candidates.length!==1) return;
+    const run=candidates[0];
+    if (!run.formattedText && !run.used) {
+      run.used = true;
+      await format(run, event.content, run.sessionKey);
+    }
+    if (run.formattedText) {
+      api.logger?.info?.('[brave-digest] outgoing summary applied');
+      return {content:run.formattedText};
+    }
   });
 
   api.registerTool((ctx) => {
@@ -226,40 +281,7 @@ export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS
       async execute(callId, params) {
         const run = calls.get(callId);
         calls.delete(callId);
-        const fallback = (reason) => {
-          api.logger?.warn?.(`[brave-digest] fallback: ${reason}`);
-          return toolResult("Formatting unavailable. Reply normally in two to four short sentences, with a bold conclusion and one to three short descriptive source links separated by ✧. Preserve uncertainty; no raw URL dump or Markdown table.", false, reason);
-        };
-        if (!run || run.expires < now() || run.sessionKey !== ctx.sessionKey ||
-            typeof params?.draft !== "string" || params.draft.length > MAX_INPUT || params.draft.includes("```")) return fallback('invalid_or_unbound_turn');
-        const draft = compactDraft(params.draft, run.urls);
-        if (!draft.sources.length) return fallback('no_current_sources');
-        try {
-          // No explicit model override: the host uses the configured default.
-          // This inference API has no tools and cannot search or post again.
-          const signal = AbortSignal.timeout(timeoutMs);
-          const completion = api.runtime.llm.complete({
-            messages: [{ role: "user", content: JSON.stringify({ draft: draft.text }) }],
-            systemPrompt: WRITER,
-            purpose: "Format Brave search reply for Discord",
-            maxTokens: 420,
-            temperature: 0.1,
-            signal,
-          });
-          const result = await Promise.race([
-            completion,
-            new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true })),
-          ]);
-          const formatted = render(JSON.parse(result.text), draft.sources, draft.labels);
-          if (formatted) {
-            run.formattedText = formatted;
-            return toolResult(formatted, true);
-          }
-        } catch (error) {
-          // A slow, unsupported or malformed completion is not a reply failure.
-          return fallback(error?.name === 'SyntaxError' ? 'invalid_json' : error?.name === 'TimeoutError' ? 'timeout' : 'completion_error');
-        }
-        return fallback('invalid_output');
+        return format(run, params?.draft, ctx.sessionKey);
       },
     };
   }, { name: toolName });
