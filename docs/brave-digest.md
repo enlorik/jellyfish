@@ -12,6 +12,8 @@ Example layout (illustrative, not a live lookup):
 
 ## Checks and rollout
 
+- The manifest must declare `contracts.tools: ["brave_digest"]`. A plugin can appear enabled/loaded in configuration while its tool is absent from the actual agent surface if this discovery contract is missing. The 2026-12-03 DM trace exposed this gap: `web_search` ran, but the DM's saved tool list did not contain `brave_digest`. Verify actual host registration, not just a direct call to `registerDigest`.
+
 - Run `node --test test/brave-digest.test.mjs`. Fixtures cover the actual `web_search` result shape, host turn/session scoping, citations, invalid replies and timeout fallback; no provider credentials or Discord connection are needed.
 - The repo Docker image contains `/app/plugins/brave-digest`. Its Railway config explicitly allows the local plugin, and preserves the existing agent model, thinking, Brave and Discord settings.
 - Verify that the real deployment applies this config and loads the plugin before testing a user-visible reply. If production is using a volume-managed entrypoint, verify which config it consumes; do not overwrite that entrypoint, copy a whole template over live settings, or start a second gateway with the live Discord token.

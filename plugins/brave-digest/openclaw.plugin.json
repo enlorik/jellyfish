@@ -3,5 +3,6 @@
   "name": "Brave Digest",
   "description": "Reformats grounded Discord replies without searching again.",
   "activation": { "onStartup": true },
+  "contracts": { "tools": ["brave_digest"] },
   "configSchema": { "type": "object", "additionalProperties": false }
 }
