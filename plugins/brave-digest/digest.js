@@ -180,6 +180,30 @@ export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS
     calls.set(callId, run);
   });
 
+  // A low-thinking model can ignore an available tool. Enforce one final
+  // summary pass on the same Brave-backed user turn, never on a later chat.
+  api.on("before_agent_finalize", (event, ctx) => {
+    if (!discord(ctx.sessionKey) || event.stopHookActive ||
+        ['cron', 'heartbeat', 'subagent'].includes(ctx.trigger)) return;
+    const run = runs.get(ctx.runId ?? event.runId);
+    if (!run || run.expires < now() || run.sessionKey !== ctx.sessionKey ||
+        run.revisionRequested || typeof event.lastAssistantMessage !== 'string' ||
+        event.lastAssistantMessage.includes('```')) return;
+    if (run.used && (!run.formattedText || event.lastAssistantMessage.trim() === run.formattedText)) return;
+    run.revisionRequested = true;
+    return {
+      action: 'revise',
+      reason: 'Finish the existing Brave-backed reply with its concise summary.',
+      retry: {
+        instruction: run.formattedText
+          ? 'Return the existing brave_digest formatted result exactly, without a preface, second answer or extra links. Do not search or call any tools again.'
+          : 'Before finalizing, call brave_digest exactly once with your existing grounded draft and its original source links, then return its formatted result directly. Do not search again. If it is unavailable, use two to four short sentences with a bold conclusion and one to three short source labels separated by ✧; preserve uncertainty.',
+        idempotencyKey: 'brave-digest-final-summary',
+        maxAttempts: 1,
+      },
+    };
+  });
+
   api.registerTool((ctx) => {
     if (!discord(ctx.sessionKey)) return null;
     return {
@@ -220,7 +244,10 @@ export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS
             new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true })),
           ]);
           const formatted = render(JSON.parse(result.text), draft.sources, draft.labels);
-          if (formatted) return toolResult(formatted, true);
+          if (formatted) {
+            run.formattedText = formatted;
+            return toolResult(formatted, true);
+          }
         } catch (error) {
           // A slow, unsupported or malformed completion is not a reply failure.
           return fallback(error?.name === 'SyntaxError' ? 'invalid_json' : error?.name === 'TimeoutError' ? 'timeout' : 'completion_error');

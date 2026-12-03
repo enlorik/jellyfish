@@ -13,6 +13,7 @@ Example layout (illustrative, not a live lookup):
 ## Checks and rollout
 
 - The manifest must declare `contracts.tools: ["brave_digest"]`. A plugin can appear enabled/loaded in configuration while its tool is absent from the actual agent surface if this discovery contract is missing. The 2026-12-03 DM trace exposed this gap: `web_search` ran, but the DM's saved tool list did not contain `brave_digest`. Verify actual host registration, not just a direct call to `registerDigest`.
+- The finalization hook catches a skipped formatter on the same Brave-backed Discord user turn and requests at most one revision. It never searches or publishes, does not act on code blocks or cron/heartbeat/subagent triggers, and leaves unrelated turns alone. The configured conversation-hook read grant supports this check; it does not change model, tools, channels or schedules. A valid formatted answer is accepted unchanged; an appended second answer requests the same one-pass correction. A failed formatter remains a normal brief-answer fallback, with bounded diagnostic reasons instead of logging private drafts.
 
 - Run `node --test test/brave-digest.test.mjs`. Fixtures cover the actual `web_search` result shape, host turn/session scoping, citations, invalid replies and timeout fallback; no provider credentials or Discord connection are needed.
 - The repo Docker image contains `/app/plugins/brave-digest`. Its Railway config explicitly allows the local plugin, and preserves the existing agent model, thinking, Brave and Discord settings.

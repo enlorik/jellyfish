@@ -232,7 +232,7 @@
       "discord": {
         "enabled": true
       },
-      "brave-digest": { "enabled": true },
+      "brave-digest": { "enabled": true, "hooks": { "allowConversationAccess": true } },
       "brave": {
         "enabled": true,
         "config": {
