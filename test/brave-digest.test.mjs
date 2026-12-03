@@ -28,10 +28,10 @@ function harness(response = good, timeout = 30) {
     requests,
     createTool,
     setTime: (t) => { time = t; },
-    search(provider = "brave", context = discord) {
+    search(provider = "brave", context = discord, sourceUrls = urls) {
       handlers.after_tool_call({
         toolName: "web_search",
-        result: { details: { provider, results: urls.map((url) => ({ url })) } },
+        result: { details: { provider, results: sourceUrls.map((url) => ({ url })) } },
       }, context);
     },
     call(input = draft, context = discord, toolCallId = "call-1") {
@@ -46,9 +46,11 @@ test("same-run Brave results → one model rewrite → short cited Discord copy"
   h.search();
   const result = await h.call();
   assert.equal(result.details.formatted, true);
-  assert.match(result.content[0].text, /^\*\*The feature is available in v2\.\*\*/u);
+  assert.match(result.content[0].text, /^✦ \*\*The feature is available in v2\.\*\*/u);
   assert.match(result.content[0].text, /• \*\*Limit:\*\* The free tier excludes it\. \(2\)/u);
-  assert.match(result.content[0].text, /\[2 · example\.org\]\(<https:\/\/example\.org\/limits>\)/u);
+  assert.match(result.content[0].text, /\[2 · Limits\]\(<https:\/\/example\.org\/limits>\)/u);
+  assert.ok(result.content[0].text.includes(' ✧ '));
+  assert.doesNotMatch(result.content[0].text, /Sources:|example\.org\]/u);
   assert.ok(result.content[0].text.includes(urls[0]));
   assert.doesNotMatch(result.content[0].text, /example\.net|\|/u);
   assert.equal(h.requests.length, 1);
@@ -58,6 +60,44 @@ test("same-run Brave results → one model rewrite → short cited Discord copy"
   assert.doesNotMatch(h.requests[0].messages[0].content, /https:\/\//u);
   assert.equal((await h.call(draft, discord, "again")).details.formatted, false);
   assert.equal(h.requests.length, 1);
+});
+
+test("repeat citations produce one link per source with short labels", async () => {
+  const h = harness();
+  h.search();
+  const result = await h.call(`Uncertain [Study](<${urls[0]}>). Again [Study](${urls[0]}). Exception [Limits](${urls[1]}).`);
+  assert.equal(result.details.formatted, true);
+  assert.equal(result.content[0].text.split(urls[0]).length - 1, 1);
+  assert.match(result.content[0].text, /\[1 · Study\]/u);
+  assert.match(h.requests[0].systemPrompt, /two to four short sentences/iu);
+  assert.match(h.requests[0].systemPrompt, /uncertainty, exceptions/iu);
+});
+
+test("long page titles and mentions never become source labels", async () => {
+  const h = harness();
+  h.search();
+  const result = await h.call(`Check [A very long paper title that would bloat the answer](${urls[0]}) and [@everyone](${urls[1]}).`);
+  assert.equal(result.details.formatted, true);
+  assert.match(result.content[0].text, /\[1 · Source 1\]/u);
+  assert.doesNotMatch(result.content[0].text, /@everyone|long paper title/u);
+});
+
+test("code requests skip the formatter and its model call", async () => {
+  const h = harness();
+  h.search();
+  const result = await h.call(`Code: \`\`\`python\nprint(1)\n\`\`\` [Docs](${urls[0]})`);
+  assert.equal(result.details.formatted, false);
+  assert.equal(h.requests.length, 0);
+});
+
+test("more than three distinct model citations cannot create a bloated source footer", async () => {
+  const many = [1,2,3,4].map(id => `https://example.org/source-${id}`);
+  const h = harness({lead: 'A short answer.', bullets: [
+    {label:'One',text:'First point.',sources:[1,2]},
+    {label:'Two',text:'Second point.',sources:[3,4]},
+  ]});
+  h.search('brave', discord, many);
+  assert.equal((await h.call(many.join(' '))).details.formatted, false);
 });
 
 test("non-Brave responses, unrelated runs, expired evidence, and other surfaces are untouched", async () => {
