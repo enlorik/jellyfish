@@ -108,8 +108,18 @@ test("long page titles and mentions never become source labels", async () => {
   h.search();
   const result = await h.call(`Check [A very long paper title that would bloat the answer](${urls[0]}) and [@everyone](${urls[1]}).`);
   assert.equal(result.details.formatted, true);
-  assert.match(result.content[0].text, /\[1 · Source 1\]/u);
+  assert.match(result.content[0].text, /\[1 · Source\]/u);
   assert.doesNotMatch(result.content[0].text, /@everyone|long paper title/u);
+});
+
+test("documentation URLs get a short Docs label when the draft title is too long", async () => {
+  const url='https://docs.pytest.org/en/stable/contributing.html';
+  const h=harness({...good,bullets:[{...good.bullets[0],sources:[1]}]});
+  h.search('brave',discord,[url]);
+  const r=await h.call(`Useful failing tests. [Official pytest contribution documentation and guidelines](${url})`);
+  assert.equal(r.details.formatted,true);
+  assert.ok(r.content[0].text.includes('[1 · Docs]'));
+  assert.doesNotMatch(r.content[0].text,/Source 1/u);
 });
 
 test("code requests skip the formatter and its model call", async () => {
