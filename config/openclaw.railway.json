@@ -185,6 +185,7 @@
     }
   },
   "plugins": {
+    "load": { "paths": ["/app/plugins/brave-digest"] },
     "allow": [
       "active-memory",
       "document-extract",
@@ -194,7 +195,8 @@
       "memory-core",
       "memory-wiki",
       "discord",
-      "brave"
+      "brave",
+      "brave-digest"
     ],
     "entries": {
       "active-memory": {
@@ -230,6 +232,7 @@
       "discord": {
         "enabled": true
       },
+      "brave-digest": { "enabled": true },
       "brave": {
         "enabled": true,
         "config": {

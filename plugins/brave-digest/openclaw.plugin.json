@@ -1,0 +1,7 @@
+{
+  "id": "brave-digest",
+  "name": "Brave Digest",
+  "description": "Reformats grounded Discord replies without searching again.",
+  "activation": { "onStartup": true },
+  "configSchema": { "type": "object", "additionalProperties": false }
+}
