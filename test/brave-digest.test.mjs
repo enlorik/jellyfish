@@ -84,6 +84,22 @@ test("repeat citations produce one link per source with short labels", async () 
   assert.match(h.requests[0].systemPrompt, /uncertainty, exceptions/iu);
 });
 
+test("the actual gateway model's small length overrun retains the complete summary", async () => {
+  const response={
+    lead:'Yes: a failing demonstration test can be a useful contribution on its own, even without a fix.',
+    bullets:[{label:'What the guide says',text:'The official pytest contributing docs call a demonstration test that currently fails but should pass a very useful commit, even if you cannot fix the bug itself.',sources:[1]}],
+  };
+  assert.ok(response.bullets[0].text.length>150);
+  const h=harness(response);h.search();const result=await h.call();
+  assert.equal(result.details.formatted,true);
+  assert.ok(result.content[0].text.includes(response.bullets[0].text));
+});
+
+test("large output overruns still fall back without silently cutting caveats", async () => {
+  const h=harness({...good,bullets:[{...good.bullets[0],text:'x'.repeat(221)}]});h.search();
+  const result=await h.call();assert.equal(result.details.formatted,false);assert.equal(result.details.reason,'invalid_output');
+});
+
 test("long page titles and mentions never become source labels", async () => {
   const h = harness();
   h.search();

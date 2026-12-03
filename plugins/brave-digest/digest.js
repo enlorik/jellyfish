@@ -98,13 +98,15 @@ function plain(text, max) {
 function render(value, sources, labels) {
   if (!value || typeof value !== "object" || !Array.isArray(value.bullets) ||
       value.bullets.length > 3) return;
-  const lead = plain(value.lead, 190);
+  // Generation targets are intentionally tighter than acceptance limits.
+  // A small overrun must not discard an otherwise concise, faithful summary.
+  const lead = plain(value.lead, 240);
   if (!lead) return;
   const picked = new Set();
   const lines = [];
   for (const row of value.bullets) {
     const label = plain(row?.label, 32);
-    const text = plain(row?.text, 150);
+    const text = plain(row?.text, 220);
     if (!label || !text || !Array.isArray(row.sources) || row.sources.length > 2 ||
         row.sources.some((id) => !Number.isInteger(id) || id < 1 || id > sources.length)) return;
     const refs = [...new Set(row.sources)];
