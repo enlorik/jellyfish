@@ -145,9 +145,14 @@ function toolResult(content, formatted, reason) {
   return { content: [{ type: "text", text: content }], details: { formatted, ...(reason ? {reason} : {}) } };
 }
 
-export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS) {
-  const runs = new Map();
-  const calls = new Map();
+const STATE = Symbol.for('@jellyfish/brave-digest/run-state-v1');
+
+export function registerDigest(api, now = Date.now, timeoutMs = MODEL_TIMEOUT_MS, testState) {
+  // The host can register startup hooks and agent tools in separate registry
+  // instances. Keep their bounded ephemeral state in the same process, while
+  // retaining the authoritative run + session checks on every use.
+  const state = testState ?? (globalThis[STATE] ??= {runs:new Map(),calls:new Map()});
+  const {runs,calls} = state;
 
   api.on("after_tool_call", (event, ctx) => {
     if (event.toolName !== "web_search" || event.error || !discord(ctx.sessionKey)) return;

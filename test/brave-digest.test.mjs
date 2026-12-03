@@ -18,7 +18,7 @@ test("the plugin manifest declares the runtime tool for actual host discovery", 
   assert.ok(manifest.contracts.tools.includes(h.createTool(discord).name));
 });
 
-function harness(response = good, timeout = 30) {
+function harness(response = good, timeout = 30, state = {runs:new Map(),calls:new Map()}) {
   const handlers = {};
   const requests = [];
   let createTool;
@@ -30,7 +30,7 @@ function harness(response = good, timeout = 30) {
       requests.push(request);
       return typeof response === "function" ? await response() : { text: JSON.stringify(response) };
     } } },
-  }, () => time, timeout);
+  }, () => time, timeout, state);
   const tool = createTool(discord);
   return {
     requests,
@@ -114,6 +114,20 @@ test("the final reply check catches a skipped digest once on the same turn", () 
   assert.equal(decision.retry.maxAttempts,1);
   assert.match(decision.retry.instruction,/Do not search again/u);
   assert.equal(h.finalize(),undefined);
+});
+
+test("startup hooks and separately registered agent tools share the same bounded turn", async () => {
+  const state={runs:new Map(),calls:new Map()};
+  const startup=harness(good,30,state);
+  const agentTools=harness(good,30,state);
+  startup.search();
+  const result=await agentTools.call();
+  assert.equal(result.details.formatted,true);
+  assert.equal(startup.finalize(result.content[0].text),undefined);
+  assert.equal(agentTools.requests.length,1);
+  assert.equal((await startup.call(draft,discord,'second')).details.formatted,false);
+  const isolated=harness();
+  assert.equal((await isolated.call()).details.formatted,false);
 });
 
 test("a valid digest is accepted but an appended second answer gets one revision", async () => {
