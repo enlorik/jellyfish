@@ -12,7 +12,7 @@
         ]
       },
       "systemPromptOverride": "Personal assistant instructions.",
-      "thinkingDefault": "medium",
+      "thinkingDefault": "low",
       "contextInjection": "always"
     }
   },
