@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerDigest } from "../plugins/brave-digest/digest.js";
 
 const discord = { sessionKey: "agent:main:discord:direct:100", runId: "run-1" };
@@ -9,6 +10,13 @@ const good = {
   lead: "The feature is available in v2.",
   bullets: [{ label: "Limit", text: "The free tier excludes it.", sources: [2] }],
 };
+
+test("the plugin manifest declares the runtime tool for actual host discovery", () => {
+  const manifest = JSON.parse(readFileSync(new URL('../plugins/brave-digest/openclaw.plugin.json', import.meta.url), 'utf8'));
+  assert.ok(manifest.contracts?.tools?.includes('brave_digest'));
+  const h = harness();
+  assert.ok(manifest.contracts.tools.includes(h.createTool(discord).name));
+});
 
 function harness(response = good, timeout = 30) {
   const handlers = {};
