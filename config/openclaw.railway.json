@@ -96,7 +96,9 @@
             "claude-relay": {
               "enabled": false
             },
-            "shopping": {},
+            "shopping": {
+              "enabled": false
+            },
             "*": {}
           }
         }
