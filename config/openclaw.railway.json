@@ -209,8 +209,8 @@
             "main"
           ],
           "toolsAllow": [
-            "wiki_search",
-            "wiki_get"
+            "memory_search",
+            "memory_get"
           ]
         }
       },
