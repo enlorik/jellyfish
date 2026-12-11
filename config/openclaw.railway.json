@@ -103,6 +103,24 @@
           }
         }
       }
+    },
+    "telegram": {
+      "enabled": true,
+      "token": {
+        "source": "file",
+        "provider": "local-file",
+        "id": "/TELEGRAM_BOT_TOKEN"
+      },
+      "groupPolicy": "open",
+      "dmPolicy": "allowlist",
+      "allowFrom": [
+        "7133494945"
+      ],
+      "groups": {
+        "*": {
+          "requireMention": false
+        }
+      }
     }
   },
   "hooks": {
@@ -198,6 +216,7 @@
       "memory-core",
       "memory-wiki",
       "discord",
+      "telegram",
       "brave",
       "brave-digest"
     ],
@@ -209,8 +228,8 @@
             "main"
           ],
           "toolsAllow": [
-            "memory_search",
-            "memory_get"
+            "wiki_search",
+            "wiki_get"
           ]
         }
       },
@@ -233,6 +252,9 @@
         "enabled": true
       },
       "discord": {
+        "enabled": true
+      },
+      "telegram": {
         "enabled": true
       },
       "brave-digest": { "enabled": true, "hooks": { "allowConversationAccess": true } },
