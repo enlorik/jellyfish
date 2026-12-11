@@ -103,6 +103,20 @@
           }
         }
       }
+    },
+    "telegram": {
+      "enabled": true,
+      "tokenFile": "/home/lumine/.openclaw/telegram-bot-token",
+      "groupPolicy": "open",
+      "dmPolicy": "allowlist",
+      "allowFrom": [
+        "7133494945"
+      ],
+      "groups": {
+        "*": {
+          "requireMention": false
+        }
+      }
     }
   },
   "hooks": {
@@ -198,6 +212,7 @@
       "memory-core",
       "memory-wiki",
       "discord",
+      "telegram",
       "brave",
       "brave-digest"
     ],
@@ -233,6 +248,9 @@
         "enabled": true
       },
       "discord": {
+        "enabled": true
+      },
+      "telegram": {
         "enabled": true
       },
       "brave-digest": { "enabled": true, "hooks": { "allowConversationAccess": true } },
