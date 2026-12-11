@@ -31,6 +31,22 @@ p.chmod(0o600)
 print("[entrypoint] secrets.json written")
 PYEOF
 
+# Write Telegram bot token to its own plain file (channels.telegram.tokenFile
+# needs a regular file containing just the raw token, not a JSON store).
+# Optional: telegram channel simply won't start if this var isn't set yet.
+python3 - << 'PYEOF'
+import os, pathlib
+
+token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+p = pathlib.Path.home() / ".openclaw" / "telegram-bot-token"
+if token:
+    p.write_text(token)
+    p.chmod(0o600)
+    print("[entrypoint] telegram-bot-token written")
+else:
+    print("[entrypoint] TELEGRAM_BOT_TOKEN not set, skipping telegram token file")
+PYEOF
+
 # Write openclaw.json from Railway template, injecting API keys from env
 python3 - << 'PYEOF'
 import json, os, pathlib
