@@ -33,7 +33,7 @@ def build_card(day_label, meals, water, nut):
     carbs = nut.get("carbs_g", 0) or 0
     fat = nut.get("fat_g", 0) or 0
     text = (f"**✦ today · {day_label}** {BUNNY}\n"
-            f"**{kcal:.0f} kcal** ✧ protein {protein:.0f} g ✧ carbs {carbs:.0f} g ✧ fat {fat:.0f} g\n"
+            f"**{kcal:.0f} kcal** ✧ P {protein:.0f} g ✧ C {carbs:.0f} g ✧ F {fat:.0f} g\n"
             f"-# {meals}/3 meals · {water} glass{'' if water == 1 else 'es'} of water")
     return {
         "flags": 32768,
