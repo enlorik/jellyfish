@@ -76,6 +76,25 @@ print("[entrypoint] openclaw.json written")
 print("[entrypoint] SOUL.md kept as persistent personality")
 PYEOF
 
+# Migrate legacy config keys (memorySearch -> memory.search, Skill Workshop
+# plugin policy, llm-task permissions, ...) before any other openclaw command
+# runs. Plugin installs below refuse to run against a config that is invalid.
+echo "[entrypoint] running openclaw doctor --fix"
+if openclaw doctor --fix --non-interactive; then
+    echo "[entrypoint] openclaw doctor --fix completed"
+else
+    echo "[entrypoint] WARNING: openclaw doctor --fix exited non-zero (status $?); validating config anyway" >&2
+fi
+
+# Doctor's exit code alone is not authoritative; the validator decides. Warnings
+# exit 0 and let the container start, invalid config stops it with a clear error.
+if openclaw config validate; then
+    echo "[entrypoint] openclaw config validate: OK"
+else
+    echo "[entrypoint] ERROR: openclaw config is still invalid after doctor --fix; refusing to start" >&2
+    exit 1
+fi
+
 # Verify the official Discord integration instead of deleting it each boot.
 python3 /app/scripts/ensure-discord.py
 python3 /app/scripts/ensure-brave.py

@@ -15,7 +15,13 @@ def ready():
         return False
 
 if not ready():
-    subprocess.run(["openclaw", "plugins", "install", "npm:@openclaw/discord@" + VERSION, "--pin", "--force"], check=True)
+    install = subprocess.run(["openclaw", "plugins", "install", "npm:@openclaw/discord@" + VERSION, "--pin", "--force"])
+    if install.returncode != 0:
+        raise SystemExit(
+            "Discord plugin install failed (exit " + str(install.returncode) + "). "
+            "If the output above says the config is invalid, run 'openclaw doctor --fix' "
+            "and 'openclaw config validate' against ~/.openclaw/openclaw.json, then retry."
+        )
 if not ready():
     raise SystemExit("Discord plugin did not pass the version, trust and load checks")
 print("[entrypoint] Discord integration verified (" + VERSION + ")", flush=True)
