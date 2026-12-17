@@ -11,9 +11,13 @@
           "google/gemini-3.1-flash-lite"
         ]
       },
-      "systemPromptOverride": "Personal assistant instructions.",
       "thinkingDefault": "low",
-      "contextInjection": "always"
+      "contextInjection": "always",
+      "compaction": {
+        "memoryFlush": {
+          "enabled": true
+        }
+      }
     }
   },
   "models": {
@@ -35,23 +39,22 @@
     "port": 18789,
     "bind": "lan",
     "tailscale": {
-      "mode": "off",
-      "resetOnExit": false
+      "mode": "off"
     },
-    "controlUi": {
-      "allowInsecureAuth": true
-    },
+    "controlUi": {},
     "nodes": {
-      "denyCommands": [
-        "camera.snap",
-        "camera.clip",
-        "screen.record",
-        "contacts.add",
-        "calendar.add",
-        "reminders.add",
-        "sms.send",
-        "sms.search"
-      ]
+      "commands": {
+        "deny": [
+          "camera.snap",
+          "camera.clip",
+          "screen.record",
+          "contacts.add",
+          "calendar.add",
+          "reminders.add",
+          "sms.send",
+          "sms.search"
+        ]
+      }
     }
   },
   "session": {
@@ -62,7 +65,7 @@
     "web": {
       "search": {
         "enabled": true,
-        "provider": "brave",
+        "provider": "deepseek",
         "maxResults": 5
       },
       "fetch": {
@@ -149,7 +152,7 @@
   },
   "messages": {
     "inbound": {
-      "debounceMs": 500
+      "debounceMs": 20000
     },
     "groupChat": {
       "historyLimit": 30
@@ -202,7 +205,12 @@
     }
   },
   "plugins": {
-    "load": { "paths": ["/app/plugins/brave-digest"] },
+    "load": {
+      "paths": [
+        "/app/plugins/brave-digest",
+        "/home/lumine/.openclaw/owner-memory-addon"
+      ]
+    },
     "allow": [
       "active-memory",
       "document-extract",
@@ -214,7 +222,9 @@
       "discord",
       "telegram",
       "brave",
-      "brave-digest"
+      "brave-digest",
+      "owner-memory",
+      "deepseek"
     ],
     "entries": {
       "active-memory": {
@@ -226,11 +236,16 @@
           "toolsAllow": [
             "memory_search",
             "memory_get"
-          ]
+          ],
+          "promptStyle": "precision-heavy",
+          "recentAssistantTurns": 0,
+          "promptAppend": "Recall only sourced user statements. Do not infer personal facts from assistant replies, hypotheticals or missing evidence. Preserve corrections and uncertainty.",
+          "enabled": false
         }
       },
       "memory-core": {
-        "config": {}
+        "config": {},
+        "enabled": true
       },
       "document-extract": {
         "enabled": true
@@ -253,18 +268,25 @@
       "telegram": {
         "enabled": true
       },
-      "brave-digest": { "enabled": true, "hooks": { "allowConversationAccess": true } },
+      "brave-digest": {
+        "enabled": true,
+        "hooks": {
+          "allowConversationAccess": true
+        }
+      },
       "brave": {
         "enabled": true,
         "config": {
           "webSearch": {}
         }
+      },
+      "owner-memory": {
+        "enabled": true
       }
     },
     "slots": {
-      "memory": "active-memory"
-    },
-    "bundledDiscovery": "allowlist"
+      "memory": "memory-core"
+    }
   },
   "commands": {
     "ownerAllowFrom": [
@@ -281,6 +303,13 @@
         "path": "/home/lumine/.openclaw/secrets.json",
         "mode": "json"
       }
+    }
+  },
+  "meta": {},
+  "memory": {
+    "search": {
+      "enabled": false,
+      "provider": "gemini"
     }
   }
 }
