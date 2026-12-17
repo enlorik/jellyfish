@@ -596,7 +596,8 @@ export default definePluginEntry({
     } catch (e) { console.warn("[recipe-cards] boot registration failed:", e.message); }
     // ── recipe cards (button tabs: sandwich / groceries / nyc) ────────────────
     api.registerInteractiveHandler({ channel: "discord", namespace: "recipe", handler: async (ctx) => {
-      const parts = String(ctx.interaction?.payload || "").split(":");
+      const raw = String(ctx.interaction?.payload || "").split(":");
+      const parts = raw[0] === "recipe" ? raw.slice(1) : raw; // registry strips the namespace prefix
       try {
         if (parts[0] === "recipe" && parts[2]) {
           const cards = JSON.parse(await readFile("/home/lumine/memory/recipe-cards.json", "utf8"));
