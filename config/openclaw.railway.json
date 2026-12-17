@@ -100,7 +100,7 @@
               "enabled": false
             },
             "shopping": {
-              "enabled": false
+              "enabled": true
             },
             "*": {}
           }
