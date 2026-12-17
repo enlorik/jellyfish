@@ -281,7 +281,10 @@
         }
       },
       "owner-memory": {
-        "enabled": true
+        "enabled": true,
+        "hooks": {
+          "allowConversationAccess": true
+        }
       }
     },
     "slots": {
@@ -290,7 +293,7 @@
   },
   "commands": {
     "ownerAllowFrom": [
-      "discord:798103829844328498"
+      "discord:user:798103829844328498"
     ]
   },
   "auth": {
