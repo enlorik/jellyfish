@@ -18,12 +18,17 @@ for key in required:
     if not os.environ.get(key):
         raise RuntimeError(f"Required env var {key} is not set")
 
+# Fall back to the persistent token file on the volume so a GitHub token
+# survives restarts even when no Railway env var is configured.
+gh_file = pathlib.Path.home() / ".openclaw" / "github-token"
+gh_token = os.environ.get("GITHUB_TOKEN", "") or (gh_file.read_text().strip() if gh_file.exists() else "")
+
 secrets = {
     "DISCORD_BOT_TOKEN":      os.environ["DISCORD_BOT_TOKEN"],
     "OPENCLAW_GATEWAY_TOKEN": os.environ["OPENCLAW_GATEWAY_TOKEN"],
     "BRAVE_API_KEY":          os.environ.get("BRAVE_API_KEY", ""),
     "GEMINI_API_KEY":         os.environ.get("GEMINI_API_KEY", ""),
-    "GITHUB_TOKEN":           os.environ.get("GITHUB_TOKEN", ""),
+    "GITHUB_TOKEN":           gh_token,
 }
 p = pathlib.Path.home() / ".openclaw" / "secrets.json"
 p.parent.chmod(0o700)
