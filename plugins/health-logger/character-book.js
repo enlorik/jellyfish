@@ -1,5 +1,6 @@
 import fs from 'node:fs';
-import {pathToFileURL} from 'node:url';
+import {createRequire} from 'node:module';
+const require_ = createRequire(import.meta.url);
 let registerButtons=()=>{};
 // Resolve the Discord plugin's runtime API at runtime so the plugin loader's
 // static import scan does not need to resolve the plugin's hashed internals.
@@ -13,7 +14,7 @@ try{
  let bound=false;
  for(const specifier of candidates){
   try{
-   const m=await import(pathToFileURL(specifier).href);
+   const m=require_(specifier);
    if(typeof m.registerBuiltDiscordComponentMessage==='function'){registerButtons=p=>m.registerBuiltDiscordComponentMessage(p);bound=true;break;}
   }catch{}
  }
