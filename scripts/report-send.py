@@ -148,6 +148,11 @@ def prep_data(period: str) -> dict:
                 water_by_day[day] += int(float(e.get("amount") or 1)) or 1
             except (TypeError, ValueError):
                 water_by_day[day] += 1
+        if e.get("water_glasses"):
+            try:
+                water_by_day[day] += int(e.get("water_glasses") or 0)
+            except (TypeError, ValueError):
+                pass
         elif kind == "protein_milk":
             milk_by_day[day] += 1
         elif kind == "vitamins":
