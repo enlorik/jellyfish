@@ -597,12 +597,14 @@ export default definePluginEntry({
     // ── recipe cards (button tabs: sandwich / groceries / nyc) ────────────────
     api.registerInteractiveHandler({ channel: "discord", namespace: "recipe", handler: async (ctx) => {
       const raw = String(ctx.interaction?.payload || "").split(":");
+      console.log("[recipe-cards] click payload:", JSON.stringify(ctx.interaction?.payload));
       const parts = raw[0] === "recipe" ? raw.slice(1) : raw; // registry strips the namespace prefix
       try {
-        if (parts[0] === "recipe" && parts[2]) {
+        const [name, view] = parts;
+        if (name && view) {
           const cards = JSON.parse(await readFile("/home/lumine/memory/recipe-cards.json", "utf8"));
-          const card = cards[parts[1]];
-          const payload = card?.views?.[parts[2]];
+          const card = cards[name];
+          const payload = card?.views?.[view];
           if (card && payload) {
             await ctx.respond.acknowledge();
             await fetch(`https://discord.com/api/v10/channels/${card.channel}/messages/${card.message}`, {
