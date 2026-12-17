@@ -268,6 +268,10 @@ async function appendEntry(entry) {
   const line = JSON.stringify(entry) + "\n";
   await appendFile(HEALTH_LOG, line);
   await appendFile(DATA_LOG,   line);
+  // refresh the #today card (non-blocking)
+  execFile("python3", ["/app/scripts/today-card.py"], { timeout: 300000 }, (err) => {
+    if (err) console.warn("[health-logger] today-card:", err.message?.slice(0, 100));
+  });
 }
 
 // ── /food status command ──────────────────────────────────────────────────────
