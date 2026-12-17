@@ -17,7 +17,13 @@
         "memoryFlush": {
           "enabled": true
         }
-      }
+      },
+      "memorySearch": {
+        "enabled": false
+      },
+      "systemPromptOverride": "Personal assistant instructions.",
+      "bootstrapMaxChars": 60000,
+      "bootstrapTotalMaxChars": 100000
     }
   },
   "models": {
