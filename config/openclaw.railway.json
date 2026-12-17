@@ -152,7 +152,7 @@
   },
   "messages": {
     "inbound": {
-      "debounceMs": 20000
+      "debounceMs": 6000
     },
     "groupChat": {
       "historyLimit": 30
