@@ -33,11 +33,11 @@ def build_card(day_label, meals, water, nut, targets=None):
     carbs = nut.get("carbs_g", 0) or 0
     fat = nut.get("fat_g", 0) or 0
     tgt = targets or {}
-    def pct_left(val, key):
+    def pct_eaten(val, key):
         t = tgt.get(key) or 0
-        return max(0, round(100 * (1 - (val / t)))) if t else 0
+        return round(100 * val / t) if t else 0
     text = (f"**✦ today · {day_label}** {BUNNY}\n"
-            f"**{pct_left(kcal, 'calories_kcal')}% kcal left** • P {pct_left(protein, 'protein_g')}% • C {pct_left(carbs, 'carbs_g')}% • F {pct_left(fat, 'fat_g')}%\n"
+            f"**{pct_eaten(kcal, 'calories_kcal')}% kcal eaten** • P {pct_eaten(protein, 'protein_g')}% • C {pct_eaten(carbs, 'carbs_g')}% • F {pct_eaten(fat, 'fat_g')}%\n"
             f"-# {meals}/3 meals ✧ {water} glass{'' if water == 1 else 'es'} of water")
     return {
         "flags": 32768,
