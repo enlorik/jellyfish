@@ -59,34 +59,27 @@ vars_["DEEPSEEK_API_KEY"] = os.environ.get("DEEPSEEK_API_KEY", "")
 vars_["BRAVE_API_KEY"]    = os.environ.get("BRAVE_API_KEY", "")
 vars_["GEMINI_API_KEY"]   = os.environ.get("GEMINI_API_KEY", "")
 
-# Inject user-preferred name stored on the volume (written by /name command)
+# Inject user-preferred name stored on the volume (written by /name command).
+# The personality now lives in SOUL.md (workspace bootstrap file); the retired
+# systemPromptOverride config key is no longer accepted by OpenClaw 2026.12.13.
 name_file = pathlib.Path.home() / "memory" / "user-name.txt"
-if name_file.exists():
+soul = pathlib.Path.home() / "SOUL.md"
+if name_file.exists() and soul.exists():
     preferred_name = name_file.read_text().strip()
-    if preferred_name:
-        prompt = cfg["agents"]["defaults"].get("systemPromptOverride", "")
-        cfg["agents"]["defaults"]["systemPromptOverride"] = prompt.replace("Ellis", preferred_name)
+    if preferred_name and "Ellis" in soul.read_text():
+        soul.write_text(soul.read_text().replace("Ellis", preferred_name))
         print(f"[entrypoint] name injected: {preferred_name}")
 
 p = pathlib.Path.home() / ".openclaw" / "openclaw.json"
 p.write_text(json.dumps(cfg, indent=2))
 print("[entrypoint] openclaw.json written")
-
-# Keep the persistent personality aligned with the configured preferences.
-soul = pathlib.Path.home() / "SOUL.md"
-personality = cfg["agents"]["defaults"]["systemPromptOverride"] + "\n"
-if soul.exists() and soul.read_text() != personality:
-    import shutil, datetime
-    backups = pathlib.Path.home() / ".openclaw" / "personality-backups"
-    backups.mkdir(exist_ok=True)
-    shutil.copy2(soul, backups / ("SOUL-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + ".md"))
-soul.write_text(personality)
-print("[entrypoint] two-preference personality applied")
+print("[entrypoint] SOUL.md kept as persistent personality")
 PYEOF
 
 # Verify the official Discord integration instead of deleting it each boot.
 python3 /app/scripts/ensure-discord.py
 python3 /app/scripts/ensure-brave.py
+python3 /app/scripts/ensure-deepseek.py
 
 # health-logger: local plugin — reinstall from image on every deploy
 # --dangerously-force-unsafe-install: the scanner flags ANY child_process
@@ -96,7 +89,7 @@ python3 /app/scripts/ensure-brave.py
 # reaching the shell — reviewed 2026-11-24, this is the documented bypass
 # for exactly that case, not a blanket "ignore security" flag.
 rm -rf ~/.openclaw/extensions/health-logger 2>/dev/null || true
-openclaw plugins install /app/plugins/health-logger --dangerously-force-unsafe-install 2>&1 \
+openclaw plugins install /app/plugins/health-logger --force --accept-capabilities 2>&1 \
     || echo "[entrypoint] health-logger install failed (non-fatal)"
 
 export TZ=Europe/Zagreb
@@ -110,4 +103,4 @@ echo "[entrypoint] scheduler started (PID $!)"
 python3 /app/scripts/deployment-health.py &
 
 # openclaw gateway — foreground without systemd (container mode)
-exec openclaw gateway
+exec openclaw gateway run
