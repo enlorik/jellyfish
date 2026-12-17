@@ -27,13 +27,17 @@ def enrich():
     except Exception:
         pass
 
-def build_card(day_label, meals, water, nut):
+def build_card(day_label, meals, water, nut, targets=None):
     kcal = nut.get("calories_kcal", 0) or 0
     protein = nut.get("protein_g", 0) or 0
     carbs = nut.get("carbs_g", 0) or 0
     fat = nut.get("fat_g", 0) or 0
+    tgt = targets or {}
+    def pct_left(val, key):
+        t = tgt.get(key) or 0
+        return max(0, round(100 * (1 - (val / t)))) if t else 0
     text = (f"**✦ today · {day_label}** {BUNNY}\n"
-            f"**{kcal:.0f} kcal** • P {protein:.0f} g • C {carbs:.0f} g • F {fat:.0f} g\n"
+            f"**{pct_left(kcal, 'calories_kcal')}% kcal left** • P {pct_left(protein, 'protein_g')}% • C {pct_left(carbs, 'carbs_g')}% • F {pct_left(fat, 'fat_g')}%\n"
             f"-# {meals}/3 meals ✧ {water} glass{'' if water == 1 else 'es'} of water")
     return {
         "flags": 32768,
@@ -66,7 +70,7 @@ def main():
         meals = data["meals_by_day"].get(day, 0)
         water = data["water_by_day"].get(day, 0)
         nut = data.get("total_nut") or {}
-        payload = build_card(day_label, meals, water, nut)
+        payload = build_card(day_label, meals, water, nut, getattr(rs, "ANA_DAILY_TARGETS", None))
         state = {}
         try: state = json.loads(STATE.read_text())
         except Exception: pass
