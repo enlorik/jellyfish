@@ -4,6 +4,8 @@ import { definePluginEntry } from "openclaw/plugin-sdk/plugin-entry";
 import { readFile, writeFile, appendFile } from "fs/promises";
 import { execFile } from "child_process";
 import { promisify } from "util";
+import { createRequire } from "node:module";
+import { globSync, readFileSync } from "node:fs";
 
 // execFile instead of exec — no shell, no injection surface
 const execFileAsync = promisify(execFile);
@@ -571,6 +573,27 @@ export default definePluginEntry({
   description: "Auto-logs food/water/workout and manages todo list from the user's messages",
   register(api) {
     registerCharacterBook(api);
+    // Re-register recipe-card buttons on every boot (component registry is in-memory).
+    try {
+      const req = createRequire(import.meta.url);
+      let reg;
+      for (const spec of [...globSync((process.env.HOME||"/home/lumine") + "/.openclaw/npm/projects/openclaw-discord-*/node_modules/@openclaw/discord/dist/runtime-api.js"), "/usr/local/lib/node_modules/@openclaw/discord/dist/runtime-api.js"]) {
+        try { const m = req(spec); if (typeof m.registerBuiltDiscordComponentMessage === "function") { reg = m.registerBuiltDiscordComponentMessage; break; } } catch {}
+      }
+      if (reg) {
+        const cards = JSON.parse(readFileSync("/home/lumine/memory/recipe-cards.json", "utf8"));
+        for (const [name, card] of Object.entries(cards)) {
+          const entries = ["sandwich", "groceries", "nyc"].map((v) => ({
+            id: "recipecard_" + name + "_" + v, kind: "button",
+            label: v === "sandwich" ? "Sandwich" : v === "groceries" ? "Groceries" : "NYC",
+            callbackData: "recipe:" + name + ":" + v, reusable: true,
+            allowedUsers: ["798103829844328498"], accountId: "default",
+          }));
+          reg({ buildResult: { entries, modals: [] }, messageId: card.message, ttlMs: 365 * 24 * 3600 * 1000 }).catch(() => {});
+        }
+        console.log("[recipe-cards] re-registered buttons for", Object.keys(cards).length, "card(s)");
+      }
+    } catch (e) { console.warn("[recipe-cards] boot registration failed:", e.message); }
     // ── recipe cards (button tabs: sandwich / groceries / nyc) ────────────────
     api.registerInteractiveHandler({ channel: "discord", namespace: "recipe", handler: async (ctx) => {
       const parts = String(ctx.interaction?.payload || "").split(":");
