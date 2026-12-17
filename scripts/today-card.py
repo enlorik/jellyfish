@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Refresh the single #today card: daily rings chart, edited in place."""
-import importlib.util, json, os, sys, time, tempfile, subprocess
+"""Refresh the single #today card: daily rings chart inside a Components V2 card, edited in place."""
+import importlib.util, json, os, sys, tempfile, subprocess
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import requests
@@ -9,7 +9,10 @@ TODAY_CHANNEL = "1583148056348459099"
 STATE = Path.home() / "memory" / "today-card.json"
 ENRICH = "/app/scripts/nutrition/enrich.py"
 REPORT = "/app/scripts/report-send.py"
-TZ = timezone(timedelta(hours=1))  # Europe/Zagreb (CET)
+TZ = timezone(timedelta(hours=1))
+ACCENT = 0xCDA6C9
+BUNNY = "<:bunny:1576935028997492766>"
+HEART = "<:heart:1576989456655716433>"
 
 def load_report():
     sys.argv = ["report-send.py", "daily"]
@@ -23,6 +26,26 @@ def enrich():
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
         pass
+
+def build_card(day_label, meals, water, nut):
+    kcal = nut.get("calories_kcal", 0) or 0
+    protein = nut.get("protein_g", 0) or 0
+    carbs = nut.get("carbs_g", 0) or 0
+    fat = nut.get("fat_g", 0) or 0
+    text = (f"**✦ today · {day_label}** {BUNNY}\n"
+            f"**{kcal:.0f} kcal** · protein {protein:.0f} g · carbs {carbs:.0f} g · fat {fat:.0f} g\n"
+            f"-# {meals}/3 meals · {water} glasses of water · {HEART} auto-updates on every log")
+    return {
+        "flags": 32768,
+        "components": [{
+            "type": 17, "accent_color": ACCENT,
+            "components": [
+                {"type": 10, "content": text},
+                {"type": 12, "items": [{"media": {"url": "attachment://today.png"}}]},
+            ],
+        }],
+        "attachments": [{"id": 0, "filename": "today.png"}],
+    }
 
 def main():
     token = None
@@ -42,31 +65,34 @@ def main():
         day_label = datetime.now(TZ).strftime("%a %d %b")
         meals = data["meals_by_day"].get(day, 0)
         water = data["water_by_day"].get(day, 0)
-        cap = f"**✦ today · {day_label}** — {meals}/3 meals · {water} glasses"
+        nut = data.get("total_nut") or {}
+        payload = build_card(day_label, meals, water, nut)
         state = {}
         try: state = json.loads(STATE.read_text())
         except Exception: pass
         H = {"Authorization": "Bot " + token}
         with open(tmp, "rb") as fh:
-            if state.get("date") == day and state.get("message"):
-                payload = {"content": cap, "attachments": [{"id": 0, "filename": "today.png"}]}
+            ok_edit = state.get("date") == day and state.get("message")
+            if ok_edit:
                 r = requests.patch(
                     f"https://discord.com/api/v10/channels/{TODAY_CHANNEL}/messages/{state['message']}",
                     headers=H, data={"payload_json": json.dumps(payload)},
                     files={"files[0]": ("today.png", fh, "image/png")}, timeout=30)
-                if r.status_code == 404:  # message vanished; post anew
-                    r = requests.post(f"https://discord.com/api/v10/channels/{TODAY_CHANNEL}/messages",
-                        headers=H, data={"payload_json": json.dumps({"content": cap})},
-                        files={"files[0]": ("today.png", fh, "image/png")}, timeout=30)
-            else:
+                if r.status_code == 400 and "IS_COMPONENTS_V2" in r.text:
+                    # legacy plain message cannot become a V2 card; drop it and post a fresh card
+                    requests.delete(f"https://discord.com/api/v10/channels/{TODAY_CHANNEL}/messages/{state['message']}", headers=H, timeout=30)
+                    fh.seek(0); ok_edit = False
+                elif r.status_code == 404:
+                    fh.seek(0); ok_edit = False
+            if not ok_edit:
                 r = requests.post(f"https://discord.com/api/v10/channels/{TODAY_CHANNEL}/messages",
-                    headers=H, data={"payload_json": json.dumps({"content": cap})},
+                    headers=H, data={"payload_json": json.dumps(payload)},
                     files={"files[0]": ("today.png", fh, "image/png")}, timeout=30)
         if r.status_code not in (200, 201):
-            print("discord error", r.status_code, r.text[:200]); return 1
+            print("discord error", r.status_code, r.text[:300]); return 1
         msg = r.json()
         STATE.write_text(json.dumps({"date": day, "message": msg["id"], "channel": TODAY_CHANNEL}))
-        print("today card updated", day, msg["id"])
+        print("today card updated", day, msg["id"], "v2" if msg.get("flags",0)&32768 else "plain")
         return 0
     finally:
         try: os.unlink(tmp)
