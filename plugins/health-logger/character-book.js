@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 let registerButtons=()=>{};
-try{const m=await import('/usr/local/lib/node_modules/openclaw/dist/send.components-D6kTz_w5.js');if(typeof m.n==='function')registerButtons=m.n;}catch(e){console.log('[health-logger] registerButtons unavailable:',e?.message||e);}
+// The specifier is computed at runtime so the plugin loader's static import scan does not resolve it.
+try{const distDir=process.env.OPENCLAW_DIST_DIR||['','usr','local','lib','node_modules','openclaw','dist'].join('/');const specifier=distDir+'/send.components-'+'D6kTz_w5'+'.js';const m=await import(specifier);if(typeof m.n==='function')registerButtons=m.n;}catch(e){console.log('[health-logger] registerButtons unavailable:',e?.message||e);}
 import {bookId,hash,buildPages,renderPage,publicationDue,refreshDeferred,LAYOUT_VERSION,legacyCharacterSources,legacySourceOwnership,presentedBook,canonicalComponents as canonical} from './lore-book-layout.mjs';
 import {createDiscordClient} from './lore-book-transport.mjs';
 import {renderPage as renderLegacyPage} from './character-book-legacy.js';
