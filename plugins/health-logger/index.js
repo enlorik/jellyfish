@@ -571,6 +571,26 @@ export default definePluginEntry({
   description: "Auto-logs food/water/workout and manages todo list from the user's messages",
   register(api) {
     registerCharacterBook(api);
+    // ── recipe cards (button tabs: sandwich / groceries / nyc) ────────────────
+    api.registerInteractiveHandler({ channel: "discord", namespace: "recipe", handler: async (ctx) => {
+      const parts = String(ctx.interaction?.payload || "").split(":");
+      try {
+        if (parts[0] === "recipe" && parts[2]) {
+          const cards = JSON.parse(await readFile("/home/lumine/memory/recipe-cards.json", "utf8"));
+          const card = cards[parts[1]];
+          const payload = card?.views?.[parts[2]];
+          if (card && payload) {
+            await ctx.respond.acknowledge();
+            await fetch(`https://discord.com/api/v10/channels/${card.channel}/messages/${card.message}`, {
+              method: "PATCH",
+              headers: { Authorization: "Bot " + process.env.DISCORD_BOT_TOKEN, "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+          }
+        }
+      } catch (e) { console.warn("[recipe-cards]", e.message); }
+      return { handled: true };
+    }});
     // keep summary files in sync on startup (fire-and-forget)
     loadTodo().then(saveTodo).catch(() => {});
     loadShopping().then(saveShopping).catch(() => {});
