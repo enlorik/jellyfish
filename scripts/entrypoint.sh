@@ -54,6 +54,38 @@ import json, os, pathlib
 
 cfg = json.loads(pathlib.Path("/app/config/openclaw.railway.json").read_text())
 
+# Sanitize legacy keys that the volume script (install_memory_continuity.py)
+# re-adds to the config on every boot. OpenClaw 2026.12.13 rejects both.
+defaults = cfg.get("agents", {}).get("defaults", {})
+
+if "memorySearch" in defaults:
+    legacy_search = defaults.pop("memorySearch")
+    search = cfg.setdefault("memory", {}).setdefault("search", {})
+    if isinstance(legacy_search, dict):
+        for k, v in legacy_search.items():
+            search.setdefault(k, v)
+    print("[entrypoint] migrated agents.defaults.memorySearch -> memory.search")
+
+if "systemPromptOverride" in defaults:
+    legacy_prompt = defaults.pop("systemPromptOverride")
+    text = legacy_prompt.strip() if isinstance(legacy_prompt, str) else ""
+    soul_path = pathlib.Path.home() / "SOUL.md"
+    if not text:
+        print("[entrypoint] dropped empty agents.defaults.systemPromptOverride")
+    elif not soul_path.exists():
+        print("[entrypoint] WARNING: dropped agents.defaults.systemPromptOverride; SOUL.md not found, not migrated")
+    else:
+        soul_text = soul_path.read_text()
+        if text.splitlines()[0] in soul_text:
+            print("[entrypoint] dropped agents.defaults.systemPromptOverride (already in SOUL.md)")
+        else:
+            soul_path.write_text(
+                soul_text.rstrip("\n")
+                + "\n\n## Retired systemPromptOverride (migrated at boot)\n\n"
+                + text + "\n"
+            )
+            print("[entrypoint] migrated agents.defaults.systemPromptOverride -> SOUL.md")
+
 # Inject keys that must not appear in git
 vars_ = cfg.setdefault("env", {}).setdefault("vars", {})
 vars_["DEEPSEEK_API_KEY"] = os.environ.get("DEEPSEEK_API_KEY", "")
