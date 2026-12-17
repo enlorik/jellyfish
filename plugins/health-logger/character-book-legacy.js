@@ -1,6 +1,24 @@
 import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
 let registerButtons=()=>{};
-try{const m=await import('/usr/local/lib/node_modules/openclaw/dist/send.components-D6kTz_w5.js');if(typeof m.n==='function')registerButtons=m.n;}catch(e){console.log('[health-logger] registerButtons unavailable:',e?.message||e);}
+// Resolve the Discord plugin's runtime API at runtime so the plugin loader's
+// static import scan does not need to resolve the plugin's hashed internals.
+try{
+ const homeDir=process.env.HOME||'/home/lumine';
+ const candidates=[
+  process.env.OPENCLAW_DISCORD_RUNTIME_API,
+  ...fs.globSync(homeDir+'/.openclaw/npm/projects/openclaw-discord-*/node_modules/@openclaw/discord/dist/runtime-api.js'),
+  ...fs.globSync('/usr/local/lib/node_modules/@openclaw/discord/dist/runtime-api.js'),
+ ].filter(Boolean);
+ let bound=false;
+ for(const specifier of candidates){
+  try{
+   const m=await import(pathToFileURL(specifier).href);
+   if(typeof m.registerBuiltDiscordComponentMessage==='function'){registerButtons=p=>m.registerBuiltDiscordComponentMessage(p);bound=true;break;}
+  }catch{}
+ }
+ if(!bound)console.log('[health-logger] registerButtons unavailable: Discord runtime API not found');
+}catch(e){console.log('[health-logger] registerButtons unavailable:',e?.message||e);}
 const file='/home/lumine/.openclaw/character-book-asmoday-20261215.json';
 const logFile='/home/lumine/.openclaw/character-book-asmoday-events.jsonl';
 const colors=0xCDA6C9;

@@ -1,7 +1,24 @@
 import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
 let registerButtons=()=>{};
-// The specifier is computed at runtime so the plugin loader's static import scan does not resolve it.
-try{const distDir=process.env.OPENCLAW_DIST_DIR||['','usr','local','lib','node_modules','openclaw','dist'].join('/');const specifier=distDir+'/send.components-'+'D6kTz_w5'+'.js';const m=await import(specifier);if(typeof m.n==='function')registerButtons=m.n;}catch(e){console.log('[health-logger] registerButtons unavailable:',e?.message||e);}
+// Resolve the Discord plugin's runtime API at runtime so the plugin loader's
+// static import scan does not need to resolve the plugin's hashed internals.
+try{
+ const homeDir=process.env.HOME||'/home/lumine';
+ const candidates=[
+  process.env.OPENCLAW_DISCORD_RUNTIME_API,
+  ...fs.globSync(homeDir+'/.openclaw/npm/projects/openclaw-discord-*/node_modules/@openclaw/discord/dist/runtime-api.js'),
+  ...fs.globSync('/usr/local/lib/node_modules/@openclaw/discord/dist/runtime-api.js'),
+ ].filter(Boolean);
+ let bound=false;
+ for(const specifier of candidates){
+  try{
+   const m=await import(pathToFileURL(specifier).href);
+   if(typeof m.registerBuiltDiscordComponentMessage==='function'){registerButtons=p=>m.registerBuiltDiscordComponentMessage(p);bound=true;break;}
+  }catch{}
+ }
+ if(!bound)console.log('[health-logger] registerButtons unavailable: Discord runtime API not found');
+}catch(e){console.log('[health-logger] registerButtons unavailable:',e?.message||e);}
 import {bookId,hash,buildPages,renderPage,publicationDue,refreshDeferred,LAYOUT_VERSION,legacyCharacterSources,legacySourceOwnership,presentedBook,canonicalComponents as canonical} from './lore-book-layout.mjs';
 import {createDiscordClient} from './lore-book-transport.mjs';
 import {renderPage as renderLegacyPage} from './character-book-legacy.js';
