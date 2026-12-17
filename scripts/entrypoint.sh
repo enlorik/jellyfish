@@ -23,6 +23,7 @@ secrets = {
     "OPENCLAW_GATEWAY_TOKEN": os.environ["OPENCLAW_GATEWAY_TOKEN"],
     "BRAVE_API_KEY":          os.environ.get("BRAVE_API_KEY", ""),
     "GEMINI_API_KEY":         os.environ.get("GEMINI_API_KEY", ""),
+    "GITHUB_TOKEN":           os.environ.get("GITHUB_TOKEN", ""),
 }
 p = pathlib.Path.home() / ".openclaw" / "secrets.json"
 p.parent.chmod(0o700)
