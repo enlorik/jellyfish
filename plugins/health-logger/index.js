@@ -1,3 +1,4 @@
+import { registerCharacterBook } from "./character-book.js";
 import { stripStaleListSuffix } from "./reply-replay-guard.js";
 import { definePluginEntry } from "openclaw/plugin-sdk/plugin-entry";
 import { readFile, writeFile, appendFile } from "fs/promises";
@@ -565,6 +566,7 @@ export default definePluginEntry({
   name: "Health Logger",
   description: "Auto-logs food/water/workout and manages todo list from the user's messages",
   register(api) {
+    registerCharacterBook(api);
     // keep summary files in sync on startup (fire-and-forget)
     loadTodo().then(saveTodo).catch(() => {});
     loadShopping().then(saveShopping).catch(() => {});
