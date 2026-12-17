@@ -111,7 +111,8 @@
             "*": {}
           }
         }
-      }
+      },
+      "status": "online"
     },
     "telegram": {
       "enabled": true,
