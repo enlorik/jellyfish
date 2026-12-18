@@ -61,6 +61,12 @@ def main():
     enrich()
     rs = load_report()
     data = rs.prep_data("daily")
+    # keep the chart on today's calendar day only (the daily window is rolling 24h)
+    _day = datetime.now(TZ).strftime("%Y-%m-%d")
+    data["total_nut"] = (data.get("nut_by_day") or {}).get(_day, {})
+    data["total_meals"] = data["meals_by_day"].get(_day, 0)
+    data["total_water"] = data["water_by_day"].get(_day, 0)
+    data["total_vitamins"] = data["vitamins_by_day"].get(_day, 0)
     fig = rs.make_daily_card(data)
     tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False).name
     fig.savefig(tmp, dpi=160, bbox_inches="tight", facecolor=rs.BG)
