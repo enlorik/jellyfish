@@ -149,6 +149,30 @@ const HISTORY_FILE  = "/home/lumine/memory/response-history.json";
 const MAX_HISTORY   = 15;
 const MIN_WORDS     = 8;
 const DUP_THRESHOLD = 0.72;
+
+// ── server emoji tag normaliser (fixes wrong ids/names, drops unknown tags) ──
+let _emojiCache = null;
+async function loadEmojiCache() {
+  try {
+    const r = await fetch("https://discord.com/api/v10/guilds/1046792408530169876/emojis", { headers: { Authorization: "Bot " + (process.env.DISCORD_BOT_TOKEN || "") } });
+    const j = await r.json();
+    if (Array.isArray(j)) {
+      _emojiCache = { byId: new Map(j.map(e => [e.id, e.name])), byName: new Map(j.map(e => [e.name.toLowerCase(), e.id])), at: Date.now() };
+    }
+  } catch {}
+}
+function fixEmojiTags(text) {
+  if (!_emojiCache || !text) return text;
+  return text.replace(/<a?:([A-Za-z0-9_~]+):(\d+)>/g, (m, name, id) => {
+    const canon = _emojiCache.byId.get(id);
+    if (canon) return `<:${canon}:${id}>`;
+    const alt = _emojiCache.byName.get(name.toLowerCase());
+    if (alt) return `<:${name}:${alt}>`;
+    console.warn("[health-logger] dropped unknown custom emoji", name, id);
+    return "";
+  });
+}
+
 const EMOJI_RE      = /\p{RGI_Emoji}/gv;
 
 function stripEmoji(text) {
@@ -573,6 +597,7 @@ export default definePluginEntry({
   description: "Auto-logs food/water/workout and manages todo list from the user's messages",
   register(api) {
     registerCharacterBook(api);
+    loadEmojiCache(); setInterval(loadEmojiCache, 10 * 60 * 1000).unref?.();
     // Re-register recipe-card buttons on every boot (component registry is in-memory).
     try {
       const req = createRequire(import.meta.url);
@@ -956,6 +981,7 @@ export default definePluginEntry({
       if (!visible) visible = foodAck;
       else if (foodAck) visible = `${visible}\n${foodAck}`;
 
+      visible = fixEmojiTags(visible);
       const stripped = stripEmoji(visible);
 
       if (checkDedup(stripped, history)) {
