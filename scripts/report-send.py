@@ -214,6 +214,7 @@ def prep_data(period: str) -> dict:
         "vitamins_by_day": vitamins_by_day,
         "foods_by_day":    dict(foods_by_day),
         "avg_nut":         avg_nut,
+        "nut_by_day":      {d: dict(v) for d, v in daily_nut.items()},
         "total_nut":       total_nut,
         "total_meals":    sum(meals_by_day.values()),
         "total_water":    sum(water_by_day.values()),

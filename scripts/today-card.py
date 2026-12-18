@@ -69,7 +69,7 @@ def main():
         day_label = datetime.now(TZ).strftime("%a %d %b")
         meals = data["meals_by_day"].get(day, 0)
         water = data["water_by_day"].get(day, 0)
-        nut = data.get("total_nut") or {}
+        nut = (data.get("nut_by_day") or {}).get(day, {})
         payload = build_card(day_label, meals, water, nut, getattr(rs, "ANA_DAILY_TARGETS", None))
         state = {}
         try: state = json.loads(STATE.read_text())
