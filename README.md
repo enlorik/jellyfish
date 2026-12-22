@@ -15,6 +15,7 @@ Built for one person's daily life; open-sourced as a reference for small, local,
 - **A consistent voice** — emoji allowlist enforced on every outbound message, short casual replies, no help-desk phrasing
 - **Claude session relay** — `/claude <task>` hands work to a local Claude worker and routes results back into the DM, so one bot can manage several Claude sessions without the chat model ever seeing the handoff (see [`plugins/claude-relay`](plugins/claude-relay/README.md))
 - **Character / lore books** — Discord messages, screenshots and linked Reddit posts (Genshin leaks, renders, lore) become paged, button-driven books rendered as Discord components
+- **Recipe cards** — button-tabbed cards (recipe · groceries · map/places) built from `memory/recipe-cards.json`, with tab switching handled by an interactive component handler
 
 ---
 
