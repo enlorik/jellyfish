@@ -1,68 +1,76 @@
 # Jellyfish 🪼
 
-A personal Discord care bot built on [OpenClaw](https://openclaw.ai), running a local LLM via Ollama. Jellyfish acts as a loyal best friend who tracks water, food, protein milk, and workouts — and sends gentle reminders without being annoying.
+A personal Discord companion built on [OpenClaw](https://openclaw.ai) — part care-tracking bot, part loyal best friend. She lives in one Discord DM, keeps quiet track of water, food and workouts, nudges you like a friend would, and never sounds like a help desk.
 
-Built for personal use. Open-sourced as a reference for building care-focused bots with local models.
+Built for one person's daily life; open-sourced as a reference for small, local, care-focused agents.
 
 ---
 
 ## What it does
 
-- **Health tracking** — automatically logs food, water, protein milk, and workouts from chat (no model tool-calling required — uses an openclaw plugin hook)
-- **Reminders** — nudges about water every hour, food/protein every 3 hours, workouts every other day
-- **Sunset reminders** — sends a reminder 30min, 10min, and at sunset each day (astronomically calculated for your location)
-- **Emoji allowlist** — enforces a strict emoji palette on all outbound messages
-- **Personality** — casual, sharp, funny, loyal; roasts problems with specific jabs; never sounds like a helpdesk
+- **Care tracking** — logs food, water, protein milk and workouts straight from chat, no model tool-calling needed
+- **Gentle reminders** — water about hourly, food/protein every ~3 hours, workouts every other day, shopping and laundry on their own schedules
+- **Sunset reminders** — 30 min, 10 min and at sunset, calculated from your own coordinates
+- **A consistent voice** — emoji allowlist enforced on every outbound message, short casual replies, no help-desk phrasing
+- **Claude relay** — `/claude <task>` hands work to a local Claude session and delivers the result back into the DM (see [`plugins/claude-relay`](plugins/claude-relay/README.md))
 
 ---
 
 ## Stack
 
-| Component | What it is |
-|-----------|-----------|
-| [OpenClaw](https://openclaw.ai) | Local AI gateway that connects models to Discord |
-| [Ollama](https://ollama.ai) | Runs the local LLM |
-| Local LLM | Any Qwen3 or similar 8B model works well |
-| Discord bot | Standard Discord bot token, DM-only |
-| Python + astral | Calculates sunset times astronomically |
-| systemd timer | Fires sunset scheduler at 08:05 each morning |
+| Piece | Role |
+|---|---|
+| [OpenClaw](https://openclaw.ai) | Gateway that connects models, plugins and Discord |
+| Ollama + local model | Runs the chat model locally (any Qwen3-class 8B works well) |
+| Discord bot | DM-only, Message Content intent |
+| Python 3.11 + `astral` | Sunrise/sunset maths and scheduled reminders |
+| systemd timers | Fire the daily sunset and care schedules |
+| Node 24 | Plugins (health-logger, emoji-filter, claude-relay, brave-digest) |
+
+---
+
+## Technical decisions
+
+These are the choices that shaped the repo, and why they're the way they are.
+
+**Hooks before tool-calling.** Logging food and water doesn't ask the model to call a tool — `plugins/health-logger` pattern-matches inbound messages in the `message_received` hook. Small local models forget tool calls exactly when it matters, and a missed log is silent data loss; regex is boring and reliable.
+
+**Deterministic routing for `/claude`.** The relay is prefix-driven (`/claude ` in, `→ worker:` / `← result:` on the bus), with the LLM kept out of the loop. Plain text instead of a registered slash command avoids Discord's "X used /command" header and lets the normal agent turn be suppressed cleanly.
+
+**Allowlists over filters.** The emoji filter strips anything outside a fixed palette rather than trying to clean up known-bad output. Outbound text is easier to guarantee by construction than by correction.
+
+**Append-only JSONL for health data.** One JSON object per line in `~/data/health-log.jsonl` — crash-safe, readable with `tail`, and trivially loadable in pandas. No database for what is a personal log.
+
+**Everything network has a timeout.** Discord calls in hooks carry an 8-second `AbortSignal.timeout`; without it one stalled request can jam all inbound message handling, since the hook runner has no default timeout.
+
+**Caches live on the volume, code stays disposable.** The relay caches channel IDs under `~/memory/` rather than the app directory, because deploys rebuild the app directory and would otherwise force slow channel lookups on every restart.
+
+**Secrets stay out of git.** Tokens and API keys are read from `~/.openclaw/secrets.json` or the config template at runtime; nothing sensitive is committed.
 
 ---
 
 ## Setup
 
-### 1. Prerequisites
-
+### Prerequisites
 - OpenClaw installed (`npm install -g openclaw`)
-- Ollama installed and running
-- A Discord bot token (DM-only, Message Content Intent enabled)
+- Ollama running with a local model
+- A Discord bot token (DM-only, Message Content intent on)
 - Python 3.11+ with `astral` (`pip install astral`)
 
-### 2. Clone and install
-
+### Install
 ```bash
 git clone https://github.com/enlorik/jellyfish
 cd jellyfish
 ./setup.sh
 ```
 
-### 3. Configure
-
-Copy the template config and fill in your details:
-
+### Configure
 ```bash
 cp config/openclaw.template.json ~/.openclaw/openclaw.json
 ```
+Then fill in your own values: Brave API key, Discord bot token (via `openclaw secrets`), your Discord user ID in `commands.ownerAllowFrom`, your model name, and your coordinates in `scripts/schedule-sunset-reminders.py` and `scripts/scheduler.py`.
 
-Edit `~/.openclaw/openclaw.json` and replace:
-- `YOUR_BRAVE_API_KEY` — get one free at https://brave.com/search/api/
-- Discord bot token (set up via openclaw secrets)
-- Your Discord user ID in `commands.ownerAllowFrom`
-- Your local model name in `agents.defaults.model.primary`
-- Your location coordinates in `scripts/schedule-sunset-reminders.py`
-
-### 4. Start
-
+### Run
 ```bash
 openclaw gateway start
 ```
@@ -71,15 +79,12 @@ openclaw gateway start
 
 ## Plugins
 
-### `plugins/health-logger`
-
-Intercepts inbound messages in the `message_received` hook. Detects food, water, protein milk, and workout mentions using regex — no model tool-calling involved. Writes JSONL entries to `~/memory/health-log.jsonl` and `~/data/health-log.jsonl`.
-
-This bypasses the model entirely for logging, which is the reliable approach for small local models that don't consistently call tools for side effects.
-
-### `plugins/emoji-filter`
-
-Enforces a strict allowlist on all outbound messages via the `message_sending` hook. Any emoji not in the allowlist is stripped before the message is sent.
+| Plugin | Hook | What it does |
+|---|---|---|
+| `health-logger` | `message_received` | Regex-detects food/water/workout mentions and appends JSONL entries |
+| `emoji-filter` | `message_sending` | Strips any emoji outside the allowed palette |
+| `claude-relay` | `inbound_claim`, `message_received` | `/claude` → bus channel → local Claude worker → reply embed in DM |
+| `brave-digest` | — | Formats search-grounded replies into a tidy digest |
 
 ---
 
@@ -87,44 +92,41 @@ Enforces a strict allowlist on all outbound messages via the `message_sending` h
 
 ```
 jelly/
-├── config/
-│   └── openclaw.template.json   # Config template (fill in secrets)
+├── config/                  openclaw.railway.json, template, thread map
 ├── plugins/
-│   ├── health-logger/           # Auto-logs health events from chat
-│   └── emoji-filter/            # Strips disallowed emoji from replies
-├── workspace/
-│   ├── CARE.md                  # Reminder rules for the bot
-│   ├── HEARTBEAT.md             # Heartbeat check logic
-│   └── HEALTH_TRACKING.md       # Health data format docs
+│   ├── health-logger/       auto-logging + character/lore book
+│   ├── emoji-filter/        outbound emoji allowlist
+│   ├── claude-relay/        /claude task relay to a local worker
+│   └── brave-digest/        search summary formatter
 ├── scripts/
-│   ├── schedule-sunset-reminders.py
-│   └── systemd/
-│       ├── sunset-scheduler.service
-│       └── sunset-scheduler.timer
-├── setup.sh                     # Deploys everything to the right places
-└── .gitignore
+│   ├── scheduler.py         care/sunset scheduling (astral)
+│   ├── ensure-*.py          per-service bootstrap
+│   ├── nutrition/           USDA lookups and weekly report
+│   └── systemd/             timers and units
+├── workspace/               behaviour docs (CARE, HEARTBEAT, HEALTH_TRACKING)
+├── dashboard.html           local status page (no server)
+└── setup.sh                 deploy helper
 ```
 
 ---
 
 ## Data format
 
-Health events are stored as JSONL — one JSON object per line:
+Health events are JSONL, one object per line:
 
 ```json
 {"ts":"2026-06-25T18:59:29Z","kind":"meal","items":["donut"],"notes":"I had a donut and some water","source":"chat-hook"}
 {"ts":"2026-06-25T18:59:29Z","kind":"water","items":["water"],"source":"chat-hook"}
 ```
 
-Load in pandas:
 ```python
 import pandas as pd
 df = pd.read_json('~/data/health-log.jsonl', lines=True)
-df['ts'] = pd.to_datetime(df['ts'], utc=True).dt.tz_convert('Europe/Zagreb')
+df['ts'] = pd.to_datetime(df['ts'], utc=True)
 ```
 
 ---
 
 ## Local dashboard
 
-`dashboard.html` — open in a browser for a local status page showing what's connected, build checklist, and soft notes. No server needed, uses localStorage.
+`dashboard.html` opens in any browser: connection status, build checklist, soft notes. No server, state in localStorage.
