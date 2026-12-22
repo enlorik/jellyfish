@@ -8,6 +8,8 @@ workspace/health-log.jsonl
 workspace/heartbeat-state.json
 workspace/CARE_STATE.json
 workspace/todo.json
+memory/
+data/
 
 # Python cache
 __pycache__/
