@@ -9,6 +9,7 @@ Built for one person's daily life; open-sourced as a reference for small, local,
 ## What it does
 
 - **Care tracking** — logs food, water, protein milk and workouts straight from chat, no model tool-calling needed
+- **Food from photos** — a Gemini Vision pass reads the picture, estimates items and portions, and logs them via a hidden tag that's stripped before the reply is shown
 - **Gentle reminders** — water about hourly, food/protein every ~3 hours, workouts every other day, shopping and laundry on their own schedules
 - **Sunset reminders** — 30 min, 10 min and at sunset, calculated from your own coordinates
 - **A consistent voice** — emoji allowlist enforced on every outbound message, short casual replies, no help-desk phrasing
@@ -37,6 +38,8 @@ These are the choices that shaped the repo, and why they're the way they are.
 **Hooks before tool-calling.** Logging food and water doesn't ask the model to call a tool — `plugins/health-logger` pattern-matches inbound messages in the `message_received` hook. Small local models forget tool calls exactly when it matters, and a missed log is silent data loss; regex is boring and reliable.
 
 **Session management stays out of the chat model.** The relay is a thin transport: `/claude ` in, `→ worker:` / `← result:` on a dedicated bus channel, with the LLM kept out of the routing loop so one bot can fan work out to several local Claude sessions and bring each result back as an embed. Plain text instead of a registered slash command avoids Discord's "X used /command" header and lets the normal agent turn be suppressed cleanly.
+
+**Photos are read by a vision pass, not guessed by the chat model.** Gemini Vision turns the image into a plain description; the food logger parses a hidden `<<FOODLOG>>` tag with items, amounts and units, logs it, then strips the tag so she never sees it. If no food is visible the tag is simply absent.
 
 **Allowlists over filters.** The emoji filter strips anything outside a fixed palette rather than trying to clean up known-bad output. Outbound text is easier to guarantee by construction than by correction.
 
