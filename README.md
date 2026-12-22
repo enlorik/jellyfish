@@ -12,7 +12,8 @@ Built for one person's daily life; open-sourced as a reference for small, local,
 - **Gentle reminders** — water about hourly, food/protein every ~3 hours, workouts every other day, shopping and laundry on their own schedules
 - **Sunset reminders** — 30 min, 10 min and at sunset, calculated from your own coordinates
 - **A consistent voice** — emoji allowlist enforced on every outbound message, short casual replies, no help-desk phrasing
-- **Claude relay** — `/claude <task>` hands work to a local Claude session and delivers the result back into the DM (see [`plugins/claude-relay`](plugins/claude-relay/README.md))
+- **Claude session relay** — `/claude <task>` hands work to a local Claude worker and routes results back into the DM, so one bot can manage several Claude sessions without the chat model ever seeing the handoff (see [`plugins/claude-relay`](plugins/claude-relay/README.md))
+- **Character / lore books** — Discord messages, screenshots and linked Reddit posts (Genshin leaks, renders, lore) become paged, button-driven books rendered as Discord components
 
 ---
 
@@ -35,7 +36,7 @@ These are the choices that shaped the repo, and why they're the way they are.
 
 **Hooks before tool-calling.** Logging food and water doesn't ask the model to call a tool — `plugins/health-logger` pattern-matches inbound messages in the `message_received` hook. Small local models forget tool calls exactly when it matters, and a missed log is silent data loss; regex is boring and reliable.
 
-**Deterministic routing for `/claude`.** The relay is prefix-driven (`/claude ` in, `→ worker:` / `← result:` on the bus), with the LLM kept out of the loop. Plain text instead of a registered slash command avoids Discord's "X used /command" header and lets the normal agent turn be suppressed cleanly.
+**Session management stays out of the chat model.** The relay is a thin transport: `/claude ` in, `→ worker:` / `← result:` on a dedicated bus channel, with the LLM kept out of the routing loop so one bot can fan work out to several local Claude sessions and bring each result back as an embed. Plain text instead of a registered slash command avoids Discord's "X used /command" header and lets the normal agent turn be suppressed cleanly.
 
 **Allowlists over filters.** The emoji filter strips anything outside a fixed palette rather than trying to clean up known-bad output. Outbound text is easier to guarantee by construction than by correction.
 
@@ -84,6 +85,7 @@ openclaw gateway start
 | `health-logger` | `message_received` | Regex-detects food/water/workout mentions and appends JSONL entries |
 | `emoji-filter` | `message_sending` | Strips any emoji outside the allowed palette |
 | `claude-relay` | `inbound_claim`, `message_received` | `/claude` → bus channel → local Claude worker → reply embed in DM |
+| `health-logger` / lore books | buttons + message hooks | Builds paged character/lore books from messages, media and Reddit links |
 | `brave-digest` | — | Formats search-grounded replies into a tidy digest |
 
 ---

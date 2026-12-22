@@ -1,6 +1,6 @@
 # Claude Relay
 
-A tiny OpenClaw plugin that lets you type `/claude <task>` in your Discord DM and get the answer back from a local Claude session — without the chat model in your DM ever seeing the handoff.
+A tiny OpenClaw plugin that lets you type `/claude <task>` in your Discord DM and get the answer back from a local Claude session — the transport end of a multi-session setup where one bot manages several Claude workers without the chat model in your DM ever seeing the handoff.
 
 ## How it works
 
@@ -19,6 +19,8 @@ message_received hook forwards it to your DM as an embed
 Two channels, two prefixes, no ambiguity about which message is a request and which is a result.
 
 ## Technical decisions
+
+**Management lives in the worker, transport stays dumb.** The plugin does not decide what the task needs; it posts the request, lets the local router pick the right Claude session, and forwards whatever comes back. That keeps the bot free to fan out across sessions, queue tasks and switch panes without changing the DM side.
 
 **Plain-text trigger, not a slash command.** Discord's registered commands add an interaction header and UI; a plain `/claude ` prefix keeps the flow identical to typing to the bot, and the agent turn is suppressed with `handled: true` — the same pattern the health-logger uses.
 
